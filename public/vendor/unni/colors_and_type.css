@@ -1,0 +1,413 @@
+/* ============================================================
+   Unni Design System — Foundations
+   Sourced from: cell-tokens (W3C DTCG) + iOS Cell v3 + brand
+   ============================================================ */
+
+/* ---------- Webfont ---------- */
+@font-face {
+  font-family: 'Pretendard JP Variable';
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/PretendardJPVariable.ttf') format('truetype-variations');
+}
+
+:root {
+  /* ============================================================
+     BASE COLOR PALETTE
+     ============================================================ */
+
+  /* Neutrals — Bluegray (the system's primary neutral scale) */
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+
+  --color-bluegray-50:  #F7F9FA;
+  --color-bluegray-100: #EFF2F5;
+  --color-bluegray-150: #E4E8EC;
+  --color-bluegray-200: #D8DFE6;
+  --color-bluegray-300: #B5BFC9;
+  --color-bluegray-400: #8694A2;
+  --color-bluegray-500: #697683;
+  --color-bluegray-600: #515E6A;
+  --color-bluegray-700: #3A444D;
+  --color-bluegray-800: #21272D;
+  --color-bluegray-900: #131517;
+
+  /* Orange — the brand color */
+  --color-orange-50:  #FEF6F4;
+  --color-orange-100: #FEEEE9;
+  --color-orange-150: #FFD7CB;
+  --color-orange-200: #FBB8A4;
+  --color-orange-300: #FA8563;
+  --color-orange-400: #F66336; /* brand regular */
+  --color-orange-500: #D54300;
+  --color-orange-600: #AB350C; /* brand strong */
+  --color-orange-700: #93250A;
+  --color-orange-800: #760A03;
+  --color-orange-900: #560704;
+
+  /* Red — danger */
+  --color-red-50:  #FFF6F5;
+  --color-red-100: #FFEDEB;
+  --color-red-150: #FEDBD6;
+  --color-red-200: #FBB7AF;
+  --color-red-300: #FB8276;
+  --color-red-400: #F75E54;
+  --color-red-500: #D73F39;
+  --color-red-600: #B02B27;
+  --color-red-700: #971B1A;
+  --color-red-800: #76080C;
+  --color-red-900: #530305;
+
+  /* Yellow — warning */
+  --color-yellow-50:  #FFF8E9;
+  --color-yellow-100: #FFF0D3;
+  --color-yellow-150: #FDE9BE;
+  --color-yellow-200: #F5D389;
+  --color-yellow-300: #F4CB6F;
+  --color-yellow-400: #F9C647;
+  --color-yellow-500: #C8942D;
+  --color-yellow-600: #875814;
+  --color-yellow-700: #6E4108;
+
+  /* Green — success */
+  --color-green-50:  #F4FBF5;
+  --color-green-100: #E8F6EC;
+  --color-green-150: #D5EBDC;
+  --color-green-200: #AED2BA;
+  --color-green-300: #6BB88D;
+  --color-green-400: #27A86D;
+  --color-green-500: #1A8656;
+  --color-green-600: #186B45;
+  --color-green-700: #0D5937;
+
+  /* Blue — certification */
+  --color-blue-50:  #F5F9FF;
+  --color-blue-100: #EBF2FF;
+  --color-blue-200: #A9C9FC;
+  --color-blue-300: #78ABFE;
+  --color-blue-400: #5893F6;
+  --color-blue-500: #3270D6;
+  --color-blue-600: #1B59BD;
+  --color-blue-700: #14499E;
+
+  /* Light blue — payment */
+  --color-lightblue-100: #E8F4F9;
+  --color-lightblue-300: #51B3D0;
+  --color-lightblue-400: #29A1C1;
+  --color-lightblue-500: #0B819D;
+
+  /* Pink — trending */
+  --color-pink-100: #FFECF0;
+  --color-pink-200: #FBB3C6;
+  --color-pink-300: #F982A7;
+  --color-pink-400: #F16393;
+  --color-pink-500: #C94776;
+
+  /* Teal */
+  --color-teal-100: #E3F7F5;
+  --color-teal-300: #58B7B1;
+  --color-teal-400: #2FA29D;
+  --color-teal-500: #0A8681;
+
+  /* Violet / purple (decorative — used sparingly) */
+  --color-violet-300: #AD9EFF;
+  --color-violet-500: #785BD6;
+  --color-purple-500: #B547BD;
+
+  /* ============================================================
+     SEMANTIC COLORS — LIGHT THEME (the default)
+     Naming: bg / fg / fill / border / focus
+     ============================================================ */
+
+  /* Backgrounds — page canvas */
+  --bg-canvas:           var(--color-white);
+  --bg-canvas-subtle:    var(--color-bluegray-100);
+  --bg-section:          var(--color-bluegray-100);
+  --bg-section-subtle:   var(--color-bluegray-50);
+
+  /* Foreground — text & icons */
+  --fg-primary:          var(--color-bluegray-900); /* body, headlines */
+  --fg-secondary:        var(--color-bluegray-700); /* secondary */
+  --fg-tertiary:         var(--color-bluegray-500); /* meta, captions */
+  --fg-quaternary:       var(--color-bluegray-400); /* hint */
+  --fg-placeholder:      var(--color-bluegray-400);
+  --fg-disabled:         var(--color-bluegray-200);
+  --fg-on-color:         var(--color-white);
+  --fg-on-color-strong:  var(--color-white);
+  --fg-inverse:          var(--color-white);
+  --fg-interpunct:       var(--color-bluegray-300);
+
+  /* Foreground — brand */
+  --fg-brand:            var(--color-orange-400);
+  --fg-brand-strong:     var(--color-orange-600);
+  --fg-brand-disabled:   var(--color-orange-200);
+
+  /* Foreground — semantic */
+  --fg-danger:           var(--color-red-500);
+  --fg-danger-strong:    var(--color-red-600);
+  --fg-success:          var(--color-green-500);
+  --fg-success-strong:   var(--color-green-600);
+  --fg-warning:          var(--color-yellow-700);
+  --fg-requirement:      var(--color-orange-500);
+  --fg-certification:    var(--color-blue-500);
+  --fg-payment:          var(--color-lightblue-500);
+  --fg-trending:         var(--color-pink-500);
+
+  /* Fills — surfaces / chips / buttons */
+  --fill-brand:          var(--color-orange-400);
+  --fill-brand-strong:   var(--color-orange-600);
+  --fill-brand-subtle:   var(--color-orange-100);
+  --fill-brand-disabled: var(--color-orange-150);
+
+  --fill-neutral-strong: var(--color-bluegray-900);
+  --fill-neutral-subtle: var(--color-bluegray-100);
+  --fill-neutral-weak:   var(--color-white);
+
+  --fill-danger:         var(--color-red-500);
+  --fill-danger-subtle:  var(--color-red-100);
+  --fill-success:        var(--color-green-500);
+  --fill-success-subtle: var(--color-green-100);
+  --fill-warning-subtle: var(--color-yellow-100);
+  --fill-info-subtle:    var(--color-blue-100);
+
+  /* Translucent — overlays */
+  --fill-translucent-light: rgba(19, 21, 23, 0.04);
+  --fill-translucent-mid:   rgba(19, 21, 23, 0.08);
+  --fill-translucent-dark:  rgba(19, 21, 23, 0.55);
+  --fill-scrim:             rgba(19, 21, 23, 0.55);
+
+  /* Borders */
+  --border-default:      var(--color-bluegray-150);
+  --border-subtle:       var(--color-bluegray-100);
+  --border-strong:       var(--color-bluegray-300);
+  --border-brand:        var(--color-orange-400);
+  --border-focus:        var(--color-orange-400);
+  --border-danger:       var(--color-red-500);
+  --border-on-fill:      rgba(19, 21, 23, 0.06);
+
+  /* ============================================================
+     TYPOGRAPHY
+     ============================================================ */
+
+  --font-family-base: 'Pretendard JP Variable', 'Pretendard JP', 'Pretendard',
+                      -apple-system, BlinkMacSystemFont, 'Hiragino Sans',
+                      'Noto Sans JP', 'Apple SD Gothic Neo', system-ui, sans-serif;
+
+  /* Weights — system uses 4 stops */
+  --font-weight-subtle:    400; /* "subtle" */
+  --font-weight-regular:   500; /* "regular" — default body */
+  --font-weight-strong:    600; /* "strong" — titles */
+  --font-weight-strongest: 700; /* "strongest" — display */
+
+  /* Font sizes (rem; 1rem = 16px) */
+  --font-size-100: 0.6875rem; /* 11 */
+  --font-size-200: 0.75rem;   /* 12 */
+  --font-size-300: 0.8125rem; /* 13 */
+  --font-size-400: 0.875rem;  /* 14 */
+  --font-size-500: 1rem;      /* 16 */
+  --font-size-600: 1.125rem;  /* 18 */
+  --font-size-700: 1.25rem;   /* 20 */
+  --font-size-800: 1.375rem;  /* 22 */
+  --font-size-900: 1.5rem;    /* 24 */
+  --font-size-1000: 1.75rem;  /* 28 */
+  --font-size-1100: 2rem;     /* 32 */
+  --font-size-1200: 2.25rem;  /* 36 */
+
+  /* Line heights (px values used directly) */
+  --line-height-100: 16px;
+  --line-height-200: 18px;
+  --line-height-300: 20px;
+  --line-height-400: 22px;
+  --line-height-500: 24px;
+  --line-height-600: 26px;
+  --line-height-700: 28px;
+  --line-height-800: 30px;
+  --line-height-900: 32px;
+  --line-height-1000: 40px;
+  --line-height-1100: 44px;
+
+  /* Letter spacing — display copy uses -2% */
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-none: 0;
+
+  /* ============================================================
+     SPACING — 4px base scale
+     ============================================================ */
+  --space-25:   0.0625rem;  /* 1 */
+  --space-50:   0.125rem;   /* 2 */
+  --space-100:  0.25rem;    /* 4 */
+  --space-150:  0.375rem;   /* 6 */
+  --space-200:  0.5rem;     /* 8 */
+  --space-250:  0.625rem;   /* 10 */
+  --space-300:  0.75rem;    /* 12 */
+  --space-350:  0.875rem;   /* 14 */
+  --space-400:  1rem;       /* 16 — gutter */
+  --space-500:  1.25rem;    /* 20 */
+  --space-600:  1.5rem;     /* 24 */
+  --space-800:  2rem;       /* 32 */
+  --space-1000: 2.5rem;     /* 40 */
+  --space-1200: 3rem;       /* 48 */
+  --space-1600: 4rem;       /* 64 */
+  --space-2000: 5rem;       /* 80 */
+
+  /* Standard layout margins */
+  --layout-margin-sm: 1rem;     /* 16 — phone gutter */
+  --layout-margin-md: 1.25rem;  /* 20 */
+  --layout-margin-lg: 1.5rem;   /* 24 */
+
+  /* ============================================================
+     RADIUS
+     ============================================================ */
+  --radius-50:   0.125rem;   /* 2 */
+  --radius-100:  0.25rem;    /* 4 */
+  --radius-150:  0.375rem;   /* 6 */
+  --radius-200:  0.5rem;     /* 8  — chips, tags, small cards */
+  --radius-250:  0.625rem;   /* 10 */
+  --radius-300:  0.75rem;    /* 12 — fields, buttons */
+  --radius-400:  1rem;       /* 16 — cards */
+  --radius-500:  1.25rem;    /* 20 */
+  --radius-600:  1.5rem;     /* 24 — sheets, large cards */
+  --radius-700:  2rem;       /* 32 — modals, large CTAs */
+  --radius-full: 9999px;
+
+  /* ============================================================
+     ELEVATION / SHADOWS
+     ============================================================ */
+  --shadow-sm: 0 1px 2px rgba(19, 21, 23, 0.04),
+               0 1px 3px rgba(19, 21, 23, 0.06);
+  --shadow-md: 0 2px 6px rgba(19, 21, 23, 0.05),
+               0 4px 12px rgba(19, 21, 23, 0.06);
+  --shadow-lg: 0 4px 12px rgba(19, 21, 23, 0.06),
+               0 12px 32px rgba(19, 21, 23, 0.08);
+  --shadow-xl: 0 8px 24px rgba(19, 21, 23, 0.08),
+               0 24px 48px rgba(19, 21, 23, 0.10);
+
+  /* ============================================================
+     OPACITY
+     ============================================================ */
+  --opacity-disabled: 0.4;
+  --opacity-hover:    0.92;
+  --opacity-press:    0.85;
+  --opacity-overlay:  0.55;
+
+  /* ============================================================
+     MOTION
+     ============================================================ */
+  --duration-fast:   120ms;
+  --duration-base:   180ms;
+  --duration-slow:   240ms;
+  --duration-slower: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0.0, 0.0, 1.0); /* ease-out */
+  --easing-emphasized: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+  --easing-decelerate: cubic-bezier(0.0, 0.0, 0.2, 1.0);
+
+  /* ============================================================
+     SEMANTIC TYPE PRESETS
+     A subset of the full Cell v3 type catalog.
+     Pattern: <role>-<size>-<weight>
+     ============================================================ */
+
+  /* Display — hero copy, key empty states */
+  --type-display-md: var(--font-weight-strongest) var(--font-size-1000) / var(--line-height-1100) var(--font-family-base);
+  --type-display-sm: var(--font-weight-strongest) var(--font-size-900)  / var(--line-height-900)  var(--font-family-base);
+
+  /* Title — section heads */
+  --type-title-xl: var(--font-weight-strong) var(--font-size-900) / var(--line-height-900) var(--font-family-base);
+  --type-title-lg: var(--font-weight-strong) var(--font-size-700) / var(--line-height-700) var(--font-family-base);
+  --type-title-md: var(--font-weight-strong) var(--font-size-600) / var(--line-height-600) var(--font-family-base);
+  --type-title-sm: var(--font-weight-strong) var(--font-size-500) / var(--line-height-500) var(--font-family-base);
+  --type-title-xs: var(--font-weight-strong) var(--font-size-400) / var(--line-height-400) var(--font-family-base);
+
+  /* Body — single-line list items, table cells */
+  --type-body-lg: var(--font-weight-regular) var(--font-size-500) / var(--line-height-500) var(--font-family-base);
+  --type-body-md: var(--font-weight-regular) var(--font-size-400) / var(--line-height-400) var(--font-family-base);
+  --type-body-sm: var(--font-weight-regular) var(--font-size-300) / var(--line-height-300) var(--font-family-base);
+
+  /* Multi — paragraph copy with looser leading */
+  --type-multi-lg: var(--font-weight-regular) var(--font-size-500) / var(--line-height-600) var(--font-family-base);
+  --type-multi-md: var(--font-weight-regular) var(--font-size-400) / var(--line-height-500) var(--font-family-base);
+  --type-multi-sm: var(--font-weight-regular) var(--font-size-300) / var(--line-height-400) var(--font-family-base);
+
+  /* Label — buttons, tags, chips */
+  --type-label-lg: var(--font-weight-strong) var(--font-size-500) / var(--line-height-500) var(--font-family-base);
+  --type-label-md: var(--font-weight-strong) var(--font-size-400) / var(--line-height-400) var(--font-family-base);
+  --type-label-sm: var(--font-weight-strong) var(--font-size-300) / var(--line-height-300) var(--font-family-base);
+  --type-label-xs: var(--font-weight-strong) var(--font-size-200) / var(--line-height-200) var(--font-family-base);
+
+  /* Description — captions */
+  --type-desc-md:  var(--font-weight-regular) var(--font-size-300) / var(--line-height-300) var(--font-family-base);
+  --type-desc-sm:  var(--font-weight-regular) var(--font-size-200) / var(--line-height-200) var(--font-family-base);
+
+  /* Emphasis — large numerals, ratings */
+  --type-emphasis-lg: var(--font-weight-strongest) var(--font-size-1000) / var(--line-height-1000) var(--font-family-base);
+  --type-emphasis-md: var(--font-weight-strongest) var(--font-size-900)  / var(--line-height-900)  var(--font-family-base);
+  --type-emphasis-sm: var(--font-weight-strongest) var(--font-size-700)  / var(--line-height-700)  var(--font-family-base);
+}
+
+/* ============================================================
+   BASE RESET
+   ============================================================ */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--fg-primary);
+  font: var(--type-body-md);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+button { font-family: inherit; }
+
+/* ============================================================
+   TYPE UTILITY CLASSES
+   ============================================================ */
+.type-display-md { font: var(--type-display-md); letter-spacing: var(--letter-spacing-tight); }
+.type-display-sm { font: var(--type-display-sm); letter-spacing: var(--letter-spacing-tight); }
+.type-title-xl   { font: var(--type-title-xl); }
+.type-title-lg   { font: var(--type-title-lg); }
+.type-title-md   { font: var(--type-title-md); }
+.type-title-sm   { font: var(--type-title-sm); }
+.type-title-xs   { font: var(--type-title-xs); }
+.type-body-lg    { font: var(--type-body-lg); }
+.type-body-md    { font: var(--type-body-md); }
+.type-body-sm    { font: var(--type-body-sm); }
+.type-multi-lg   { font: var(--type-multi-lg); }
+.type-multi-md   { font: var(--type-multi-md); }
+.type-multi-sm   { font: var(--type-multi-sm); }
+.type-label-lg   { font: var(--type-label-lg); }
+.type-label-md   { font: var(--type-label-md); }
+.type-label-sm   { font: var(--type-label-sm); }
+.type-label-xs   { font: var(--type-label-xs); }
+.type-desc-md    { font: var(--type-desc-md); }
+.type-desc-sm    { font: var(--type-desc-sm); }
+.type-emphasis-lg{ font: var(--type-emphasis-lg); }
+.type-emphasis-md{ font: var(--type-emphasis-md); }
+.type-emphasis-sm{ font: var(--type-emphasis-sm); }
+
+.fg-primary   { color: var(--fg-primary); }
+.fg-secondary { color: var(--fg-secondary); }
+.fg-tertiary  { color: var(--fg-tertiary); }
+.fg-brand     { color: var(--fg-brand); }
+.fg-danger    { color: var(--fg-danger); }
+.fg-success   { color: var(--fg-success); }
+
+/* ============================================================
+   THE BRAND GRADIENT — used in the logo mark
+   Recreated as a CSS gradient for use as accent background.
+   ============================================================ */
+.unni-gradient {
+  background: radial-gradient(
+    ellipse at 30% 70%,
+    #FFA78C 0%,
+    #FF6A3B 35%,
+    #FF6A3B 50%,
+    #FF7878 75%,
+    #FF9C9C 100%
+  );
+}
