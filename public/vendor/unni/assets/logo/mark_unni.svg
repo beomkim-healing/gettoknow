@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+  <path d="M11.3889 9.10652C9.90094 10.5945 8.45095 13.7195 8.45095 16.0135C8.45095 18.9815 10.2559 19.9995 11.4099 19.9995C13.2779 19.9995 14.7879 17.2635 15.5189 15.8905C17.3859 12.3835 18.9309 7.73553 19.5599 4.64555C20.1079 1.95256 20.1779 1.03057 19.5739 0.425571C18.9699 -0.178426 18.0479 -0.108426 15.3539 0.439571C12.2639 1.06857 7.61596 2.61356 4.10898 4.48055C2.73598 5.21154 0 6.72253 0 8.58952C0 9.74352 1.01799 11.5485 3.98598 11.5485C6.27896 11.5485 9.40495 10.0985 10.8929 8.61052L11.3889 9.10652Z" fill="url(#unni_mark_grad)"/>
+  <defs>
+    <radialGradient id="unni_mark_grad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(5.67641 14.6091) rotate(-45) scale(20.2247 39.0889)">
+      <stop stop-color="#FFA78C"/>
+      <stop offset="0.35" stop-color="#FF6A3B"/>
+      <stop offset="0.5" stop-color="#FF6A3B"/>
+      <stop offset="0.75" stop-color="#FF7878"/>
+      <stop offset="1" stop-color="#FF9C9C"/>
+    </radialGradient>
+  </defs>
+</svg>

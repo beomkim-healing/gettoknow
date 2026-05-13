@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#F66336" />
   <title>겟투노우</title>
+  <link rel="icon" type="image/svg+xml" href="/vendor/unni/assets/logo/mark_unni.svg" />
+  <link rel="apple-touch-icon" href="/vendor/unni/assets/logo/mark_unni.svg" />
   <link rel="stylesheet" href="/vendor/unni/colors_and_type.css" />
   <script src="/vendor/preact.umd.js"></script>
   <script src="/vendor/preact-hooks.umd.js"></script>
@@ -380,6 +382,13 @@
       display: inline-flex; align-items: center; justify-content: center;
       color: white; font-size: 28px;
     }
+    /* ----------- Unni mark (콤마 형태 강남언니 로고) ----------- */
+    .unni-mark {
+      display: inline-block; vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .unni-mark--lg { width: 64px; height: 64px; }
+    .unni-mark--sm { width: 22px; height: 22px; }
 
     /* ----------- Animations ----------- */
     .fade-in { animation: fade 0.32s var(--easing-decelerate); }
@@ -512,7 +521,7 @@
           <div class="app-shell fade-in">
             <div class="container container--narrow container--centered">
               <div class="center stack" style="align-items:center; margin-bottom:32px;">
-                <span class="brand-mark">🎲</span>
+                <img src="/vendor/unni/assets/logo/mark_unni.svg" alt="강남언니" class="unni-mark unni-mark--lg" />
                 <h1 class="type-display-md" style="margin:0; letter-spacing:var(--letter-spacing-tight);">겟투노우</h1>
                 <p class="type-multi-md muted" style="margin:0;">서로의 답변을 맞춰보는 워크샵 게임</p>
               </div>
@@ -602,7 +611,10 @@
       return html`
         <div class="app-shell fade-in">
           <header class="app-bar">
-            <h1 class="app-bar__title">🎲 겟투노우 <small>호스트</small></h1>
+            <h1 class="app-bar__title">
+              <img src="/vendor/unni/assets/logo/mark_unni.svg" alt="" class="unni-mark unni-mark--sm" />
+              겟투노우 <small>호스트</small>
+            </h1>
             <button class="app-bar__action" onClick=${onLeave}>나가기</button>
           </header>
           <div class="container">
