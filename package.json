@@ -1,0 +1,18 @@
+{
+  "name": "gettoknow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "워크샵 겟투노우 게임 - 폰으로 답변하고 누가 썼는지 추측",
+  "scripts": {
+    "start": "node server.js",
+    "tunnel": "cloudflared tunnel --url http://localhost:3000"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "htm": "^3.1.1",
+    "preact": "^10.29.1",
+    "socket.io": "^4.7.5",
+    "socket.io-client": "^4.8.3"
+  }
+}

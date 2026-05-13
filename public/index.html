@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>겟투노우</title>
+  <script src="/vendor/tailwind.min.js"></script>
+  <script src="/vendor/preact.umd.js"></script>
+  <script src="/vendor/preact-hooks.umd.js"></script>
+  <script src="/vendor/htm.umd.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    html, body, #app { height: 100%; }
+    body {
+      background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(99,102,241,0.25), transparent 60%),
+        radial-gradient(900px 500px at 110% 10%, rgba(236,72,153,0.18), transparent 60%),
+        #0b1020;
+      color: #e2e8f0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(148,163,184,0.15); }
+    .btn { transition: transform 0.05s, opacity 0.2s, background 0.2s; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .code-digit {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.4em;
+      font-weight: 800;
+    }
+    .fade-in { animation: fade 0.35s ease-out; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .reveal-pulse { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(244,114,182,0.4); } 50% { box-shadow: 0 0 0 14px rgba(244,114,182,0); } }
+    .scroll-area { -webkit-overflow-scrolling: touch; }
+    /* mobile-friendly */
+    input, textarea, button { font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const { h, render } = preact;
+    const html = htm.bind(h);
+    const { useEffect, useState, useRef, useMemo } = preactHooks;
+
+    const socket = io({ transports: ['websocket', 'polling'] });
+
+    const STORAGE_KEY = 'gtk_session_v1';
+    const loadSession = () => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch { return {}; }
+    };
+    const saveSession = (s) => localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    const clearSession = () => localStorage.removeItem(STORAGE_KEY);
+
+    function useSocket(event, handler) {
+      useEffect(() => {
+        socket.on(event, handler);
+        return () => socket.off(event, handler);
+      }, [event, handler]);
+    }
+
+    function App() {
+      const [role, setRole] = useState(null); // 'host' | 'player' | null
+      const [state, setState] = useState(null);
+      const [priv, setPriv] = useState({ myAnswer: null });
+      const [playerId, setPlayerId] = useState(null);
+      const [error, setError] = useState('');
+
+      useSocket('state', setState);
+      useSocket('private', setPriv);
+      useSocket('connect', () => setError(''));
+      useSocket('disconnect', () => setError('서버 연결 끊김 - 재접속 중'));
+
+      // try restore session on load
+      useEffect(() => {
+        const s = loadSession();
+        const urlCode = new URLSearchParams(location.search).get('code');
+        if (s.role === 'host' && s.code) {
+          socket.emit('host:reclaim', { code: s.code }, (res) => {
+            if (res?.ok) setRole('host');
+            else { clearSession(); }
+          });
+        } else if (s.role === 'player' && s.code && s.playerId && s.name) {
+          socket.emit('player:join', { code: s.code, name: s.name, playerId: s.playerId }, (res) => {
+            if (res?.ok) { setRole('player'); setPlayerId(res.playerId); }
+            else { clearSession(); }
+          });
+        }
+        if (urlCode && !s.role) {
+          // populate code in join form (handled by Home via prop)
+          window._prefillCode = urlCode;
+        }
+      }, []);
+
+      const becomeHost = () => {
+        socket.emit('host:create', null, (res) => {
+          if (res?.ok) {
+            setRole('host');
+            saveSession({ role: 'host', code: res.code });
+          }
+        });
+      };
+
+      const becomePlayer = (code, name) => {
+        setError('');
+        socket.emit('player:join', { code, name }, (res) => {
+          if (res?.ok) {
+            setRole('player');
+            setPlayerId(res.playerId);
+            saveSession({ role: 'player', code, name, playerId: res.playerId });
+          } else {
+            setError(res?.error || '입장 실패');
+          }
+        });
+      };
+
+      const leave = () => {
+        clearSession();
+        location.href = location.pathname;
+      };
+
+      if (!role) {
+        return html`<${Home} onHost=${becomeHost} onJoin=${becomePlayer} error=${error} />`;
+      }
+      if (!state) {
+        return html`<${Loading} />`;
+      }
+      if (role === 'host') {
+        return html`<${HostView} state=${state} onLeave=${leave} />`;
+      }
+      return html`<${PlayerView} state=${state} priv=${priv} playerId=${playerId} onLeave=${leave} />`;
+    }
+
+    function Loading() {
+      return html`
+        <div class="h-full flex items-center justify-center">
+          <div class="text-slate-400">접속 중...</div>
+        </div>
+      `;
+    }
+
+    function Home({ onHost, onJoin, error }) {
+      const [mode, setMode] = useState(null); // 'host' | 'join'
+      const [code, setCode] = useState(window._prefillCode || '');
+      const [name, setName] = useState('');
+      useEffect(() => {
+        if (window._prefillCode) setMode('join');
+      }, []);
+
+      if (mode === null) {
+        return html`
+          <div class="h-full flex flex-col items-center justify-center p-6 fade-in">
+            <div class="text-center mb-10">
+              <div class="text-6xl mb-3">🎲</div>
+              <h1 class="text-4xl font-extrabold tracking-tight">겟투노우</h1>
+              <p class="text-slate-400 mt-2">서로의 답변을 맞춰보는 게임</p>
+            </div>
+            <div class="w-full max-w-sm space-y-3">
+              <button class="btn w-full py-4 rounded-2xl font-semibold bg-indigo-500 hover:bg-indigo-400 text-white"
+                onClick=${() => setMode('host')}>방 만들기 (호스트)</button>
+              <button class="btn w-full py-4 rounded-2xl font-semibold bg-slate-700 hover:bg-slate-600 text-white"
+                onClick=${() => setMode('join')}>방 참가 (참가자)</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (mode === 'host') {
+        return html`
+          <div class="h-full flex flex-col items-center justify-center p-6 fade-in">
+            <div class="card rounded-3xl p-6 w-full max-w-sm">
+              <h2 class="text-2xl font-bold mb-2">방 만들기</h2>
+              <p class="text-slate-400 mb-6 text-sm">방 코드가 발급돼요. 같이할 사람들에게 코드를 알려주세요.</p>
+              <button class="btn w-full py-4 rounded-2xl font-semibold bg-indigo-500 hover:bg-indigo-400 text-white"
+                onClick=${onHost}>방 만들기</button>
+              <button class="btn w-full py-3 rounded-2xl mt-2 text-slate-400 hover:text-white"
+                onClick=${() => setMode(null)}>뒤로</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // join
+      return html`
+        <div class="h-full flex flex-col items-center justify-center p-6 fade-in">
+          <div class="card rounded-3xl p-6 w-full max-w-sm">
+            <h2 class="text-2xl font-bold mb-2">방 참가</h2>
+            <p class="text-slate-400 mb-6 text-sm">방 코드 4자리와 이름을 입력해 주세요.</p>
+            <label class="block text-sm text-slate-300 mb-1">방 코드</label>
+            <input type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+              class="w-full bg-slate-900/60 border border-slate-700 rounded-xl px-4 py-3 text-2xl tracking-widest text-center mb-4 outline-none focus:border-indigo-400"
+              placeholder="0000" value=${code}
+              onInput=${(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+            <label class="block text-sm text-slate-300 mb-1">이름</label>
+            <input type="text" maxlength="12"
+              class="w-full bg-slate-900/60 border border-slate-700 rounded-xl px-4 py-3 mb-4 outline-none focus:border-indigo-400"
+              placeholder="홍길동" value=${name}
+              onInput=${(e) => setName(e.target.value)} />
+            ${error && html`<div class="text-rose-400 text-sm mb-3">${error}</div>`}
+            <button class="btn w-full py-4 rounded-2xl font-semibold bg-indigo-500 hover:bg-indigo-400 text-white disabled:bg-slate-600"
+              disabled=${code.length !== 4 || !name.trim()}
+              onClick=${() => onJoin(code, name.trim())}>입장</button>
+            <button class="btn w-full py-3 rounded-2xl mt-2 text-slate-400 hover:text-white"
+              onClick=${() => setMode(null)}>뒤로</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function CodeBadge({ code }) {
+      return html`
+        <div class="card rounded-2xl px-5 py-3 flex items-center gap-3">
+          <span class="text-slate-400 text-xs">방 코드</span>
+          <span class="code-digit text-3xl text-white">${code}</span>
+        </div>
+      `;
+    }
+
+    function PlayerList({ players, currentAnswererId, hostView }) {
+      return html`
+        <div class="space-y-2">
+          ${players.map((p) => html`
+            <div key=${p.id} class="card rounded-xl px-4 py-3 flex items-center justify-between
+              ${currentAnswererId === p.id ? 'ring-2 ring-pink-400' : ''}">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-pink-400 flex items-center justify-center font-bold text-white">
+                  ${(p.name[0] || '?').toUpperCase()}
+                </div>
+                <span class=${p.connected ? 'text-white' : 'text-slate-500 line-through'}>${p.name}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${hostView && p.hasAnswered && html`<span class="text-green-400 text-sm">✓ 답변</span>`}
+                ${hostView && p.hasGuessed && html`<span class="text-pink-400 text-sm">✓ 추측</span>`}
+                <span class="text-slate-400 text-sm tabular-nums">${p.score}점</span>
+              </div>
+            </div>
+          `)}
+        </div>
+      `;
+    }
+
+    function HostView({ state, onLeave }) {
+      return html`
+        <div class="h-full overflow-y-auto scroll-area">
+          <div class="max-w-2xl mx-auto p-5 space-y-5">
+            <header class="flex items-center justify-between">
+              <h1 class="text-2xl font-bold">🎲 겟투노우 <span class="text-slate-500 text-base font-normal">호스트</span></h1>
+              <button class="text-slate-400 hover:text-white text-sm" onClick=${onLeave}>나가기</button>
+            </header>
+            ${state.phase === 'lobby' && html`<${HostLobby} state=${state} />`}
+            ${state.phase === 'question' && html`<${HostQuestion} state=${state} />`}
+            ${state.phase === 'reveal' && html`<${HostReveal} state=${state} />`}
+            ${state.phase === 'gameEnd' && html`<${HostEnd} state=${state} />`}
+          </div>
+        </div>
+      `;
+    }
+
+    function HostLobby({ state }) {
+      const [newQ, setNewQ] = useState('');
+      const joinUrl = `${location.origin}?code=${state.code}`;
+      const start = () => socket.emit('host:start');
+      const toggle = (id) => socket.emit('host:toggleQuestion', { questionId: id });
+      const selectAll = (v) => socket.emit('host:selectAll', { value: v });
+      const add = () => {
+        const t = newQ.trim();
+        if (!t) return;
+        socket.emit('host:addQuestion', { text: t });
+        setNewQ('');
+      };
+      const remove = (id) => socket.emit('host:removeQuestion', { questionId: id });
+
+      const connected = state.players.filter((p) => p.connected).length;
+
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="card rounded-3xl p-6 flex flex-col items-center text-center">
+            <div class="text-slate-400 text-sm mb-1">방 코드</div>
+            <div class="code-digit text-7xl text-white mb-3">${state.code}</div>
+            <div class="text-slate-400 text-sm">접속 주소</div>
+            <div class="text-indigo-300 font-mono mt-1 break-all">${joinUrl}</div>
+            <div class="mt-4 text-sm text-slate-400">참가자 <span class="text-white font-bold">${connected}</span>명 접속</div>
+          </div>
+
+          <section>
+            <h3 class="text-lg font-semibold mb-2">참가자</h3>
+            ${state.players.length === 0
+              ? html`<div class="card rounded-xl p-4 text-slate-400 text-center">아직 아무도 안 들어왔어요</div>`
+              : html`<${PlayerList} players=${state.players} hostView=${true} />`}
+          </section>
+
+          <section>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-semibold">질문 (${state.selectedCount}개 선택)</h3>
+              <div class="space-x-3 text-sm">
+                <button class="text-indigo-300 hover:underline" onClick=${() => selectAll(true)}>전체</button>
+                <button class="text-indigo-300 hover:underline" onClick=${() => selectAll(false)}>해제</button>
+              </div>
+            </div>
+            <div class="card rounded-2xl p-3 max-h-80 overflow-y-auto scroll-area space-y-1">
+              ${state.questions.map((q) => html`
+                <label key=${q.id} class="flex items-start gap-3 px-2 py-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                  <input type="checkbox" class="mt-1 w-4 h-4 accent-indigo-500" checked=${q.selected}
+                    onChange=${() => toggle(q.id)} />
+                  <span class="flex-1 ${q.selected ? 'text-white' : 'text-slate-500'}">${q.text}</span>
+                  ${q.custom && html`<button class="text-rose-400 text-sm" onClick=${(e) => { e.preventDefault(); remove(q.id); }}>삭제</button>`}
+                </label>
+              `)}
+            </div>
+            <div class="flex gap-2 mt-3">
+              <input type="text" placeholder="새 질문 추가..."
+                class="flex-1 bg-slate-900/60 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-indigo-400"
+                value=${newQ} onInput=${(e) => setNewQ(e.target.value)}
+                onKeyDown=${(e) => { if (e.key === 'Enter') add(); }} />
+              <button class="btn px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white" onClick=${add}>추가</button>
+            </div>
+          </section>
+
+          <button class="btn w-full py-5 rounded-2xl font-bold text-lg bg-gradient-to-r from-indigo-500 to-pink-500 hover:opacity-90 disabled:opacity-40 text-white"
+            disabled=${state.selectedCount === 0 || connected === 0}
+            onClick=${start}>
+            게임 시작 (${state.selectedCount}문제 · ${connected}명)
+          </button>
+        </div>
+      `;
+    }
+
+    function HostQuestion({ state }) {
+      const force = () => socket.emit('host:forceReveal');
+      const answered = state.players.filter((p) => p.hasAnswered).length;
+      const waiting = state.players.filter((p) => p.connected && !p.hasAnswered).map((p) => p.name);
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="flex items-center justify-between text-slate-400 text-sm">
+            <span>문제 ${state.currentQuestionIdx + 1} / ${state.totalQuestions}</span>
+            <span>${answered}/${state.totalAnswers} 답변 완료</span>
+          </div>
+          <div class="card rounded-3xl p-8 text-center">
+            <div class="text-3xl md:text-4xl font-bold leading-snug">${state.currentQuestion?.text}</div>
+          </div>
+          <div class="card rounded-2xl p-5">
+            <div class="text-slate-300 mb-2">아직 답변 안 한 사람</div>
+            ${waiting.length === 0
+              ? html`<div class="text-green-400">모두 답변 완료! 곧 공개됩니다.</div>`
+              : html`<div class="text-white">${waiting.join(', ')}</div>`}
+          </div>
+          <button class="btn w-full py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white"
+            disabled=${state.answersCount === 0}
+            onClick=${force}>지금 공개 단계로 (남은 사람 건너뛰기)</button>
+        </div>
+      `;
+    }
+
+    function HostReveal({ state }) {
+      const r = state.reveal;
+      const revealNow = () => socket.emit('host:revealNow');
+      const next = () => socket.emit('host:nextReveal');
+      const guesserCount = r.guesses.length;
+      // people who can guess this reveal = answered (= totalReveals) - 1 (the answerer themselves)
+      const eligibleBefore = Math.max(0, r.totalReveals - 1);
+
+      const answerer = r.revealedPlayerId ? state.players.find((p) => p.id === r.revealedPlayerId) : null;
+
+      // tally guesses if revealed
+      const tally = useMemo(() => {
+        if (!r.revealed) return [];
+        const m = new Map();
+        for (const g of r.guesses) {
+          const p = state.players.find((x) => x.id === g.targetId);
+          if (!p) continue;
+          if (!m.has(p.id)) m.set(p.id, { player: p, count: 0, voters: [] });
+          const v = state.players.find((x) => x.id === g.guesserId);
+          m.get(p.id).count += 1;
+          if (v) m.get(p.id).voters.push(v.name);
+        }
+        return [...m.values()].sort((a, b) => b.count - a.count);
+      }, [r.revealed, r.guesses, state.players]);
+
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="flex items-center justify-between text-slate-400 text-sm">
+            <span>문제 ${state.currentQuestionIdx + 1} / ${state.totalQuestions}</span>
+            <span>공개 ${r.revealIdx + 1}/${r.totalReveals}</span>
+          </div>
+          <div class="card rounded-2xl p-4 text-slate-300 text-sm">${state.currentQuestion?.text}</div>
+          <div class=${`card rounded-3xl p-8 text-center ${r.revealed ? '' : 'reveal-pulse'}`}>
+            <div class="text-slate-400 text-xs mb-2">누가 쓴 답일까요?</div>
+            <div class="text-2xl md:text-3xl font-bold leading-snug">"${r.answer}"</div>
+            ${r.revealed && answerer && html`
+              <div class="mt-6 pt-5 border-t border-slate-700">
+                <div class="text-slate-400 text-sm mb-1">정답</div>
+                <div class="text-2xl font-extrabold bg-gradient-to-r from-pink-300 to-indigo-300 bg-clip-text text-transparent">${answerer.name}</div>
+              </div>
+            `}
+          </div>
+          ${!r.revealed && html`
+            <div class="card rounded-2xl p-5">
+              <div class="text-slate-300 mb-1">추측 진행</div>
+              <div class="text-2xl font-bold">${guesserCount} / ${eligibleBefore}</div>
+            </div>
+          `}
+          ${r.revealed && html`
+            <div class="card rounded-2xl p-5">
+              <div class="text-slate-300 mb-3">투표 결과</div>
+              <div class="space-y-2">
+                ${tally.length === 0 && html`<div class="text-slate-500 text-sm">투표 없음</div>`}
+                ${tally.map((t) => html`
+                  <div key=${t.player.id} class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <span class=${t.player.id === r.revealedPlayerId ? 'text-green-400 font-bold' : 'text-white'}>${t.player.name}</span>
+                      ${t.player.id === r.revealedPlayerId && html`<span class="text-green-400 text-xs">정답</span>`}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-slate-400 text-xs">${t.voters.join(', ')}</span>
+                      <span class="font-bold tabular-nums">${t.count}</span>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `}
+          ${!r.revealed
+            ? html`<button class="btn w-full py-4 rounded-2xl font-bold bg-pink-500 hover:bg-pink-400 text-white" onClick=${revealNow}>지금 정답 공개</button>`
+            : html`<button class="btn w-full py-4 rounded-2xl font-bold bg-indigo-500 hover:bg-indigo-400 text-white" onClick=${next}>다음 ➜</button>`}
+        </div>
+      `;
+    }
+
+    function HostEnd({ state }) {
+      const ranked = [...state.players].sort((a, b) => b.score - a.score);
+      const replay = () => socket.emit('host:playAgain');
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="card rounded-3xl p-8 text-center">
+            <div class="text-5xl mb-3">🏆</div>
+            <h2 class="text-3xl font-extrabold">게임 종료!</h2>
+          </div>
+          <section>
+            <h3 class="text-lg font-semibold mb-3">최종 순위</h3>
+            <div class="space-y-2">
+              ${ranked.map((p, i) => html`
+                <div key=${p.id} class="card rounded-xl px-4 py-3 flex items-center justify-between
+                  ${i === 0 ? 'ring-2 ring-yellow-400' : ''}">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 text-center font-bold tabular-nums ${i === 0 ? 'text-yellow-300' : i === 1 ? 'text-slate-300' : i === 2 ? 'text-amber-600' : 'text-slate-500'}">${i + 1}</span>
+                    <span class="font-semibold">${p.name}</span>
+                  </div>
+                  <span class="font-bold tabular-nums">${p.score}점</span>
+                </div>
+              `)}
+            </div>
+          </section>
+          <button class="btn w-full py-4 rounded-2xl font-bold bg-indigo-500 hover:bg-indigo-400 text-white" onClick=${replay}>다시 하기</button>
+        </div>
+      `;
+    }
+
+    function PlayerView({ state, priv, playerId, onLeave }) {
+      const me = state.players.find((p) => p.id === playerId);
+      return html`
+        <div class="h-full overflow-y-auto scroll-area">
+          <div class="max-w-md mx-auto p-5 space-y-5">
+            <header class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-pink-400 flex items-center justify-center font-bold text-white">
+                  ${(me?.name?.[0] || '?').toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-semibold">${me?.name || '?'}</div>
+                  <div class="text-xs text-slate-400">방 ${state.code} · ${me?.score ?? 0}점</div>
+                </div>
+              </div>
+              <button class="text-slate-400 hover:text-white text-sm" onClick=${onLeave}>나가기</button>
+            </header>
+            ${state.phase === 'lobby' && html`<${PlayerLobby} state=${state} />`}
+            ${state.phase === 'question' && html`<${PlayerQuestion} state=${state} priv=${priv} />`}
+            ${state.phase === 'reveal' && html`<${PlayerReveal} state=${state} priv=${priv} playerId=${playerId} />`}
+            ${state.phase === 'gameEnd' && html`<${PlayerEnd} state=${state} playerId=${playerId} />`}
+          </div>
+        </div>
+      `;
+    }
+
+    function PlayerLobby({ state }) {
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="card rounded-3xl p-8 text-center">
+            <div class="text-5xl mb-3">⏳</div>
+            <h2 class="text-2xl font-bold">호스트가 시작하길 기다리는 중</h2>
+            <p class="text-slate-400 mt-2">잠시만요. 곧 시작돼요!</p>
+          </div>
+          <div>
+            <div class="text-slate-300 mb-2 text-sm">함께할 사람들</div>
+            <${PlayerList} players=${state.players} hostView=${false} />
+          </div>
+        </div>
+      `;
+    }
+
+    function PlayerQuestion({ state, priv }) {
+      const [text, setText] = useState('');
+      const submitted = priv.myAnswer !== null && priv.myAnswer !== '';
+      useEffect(() => {
+        // when question changes, reset local input
+        setText('');
+      }, [state.currentQuestion?.id]);
+
+      const submit = () => {
+        const t = text.trim();
+        if (!t) return;
+        socket.emit('player:answer', { answer: t });
+      };
+
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="text-slate-400 text-sm text-center">문제 ${state.currentQuestionIdx + 1} / ${state.totalQuestions}</div>
+          <div class="card rounded-3xl p-6 text-center">
+            <div class="text-2xl font-bold leading-snug">${state.currentQuestion?.text}</div>
+          </div>
+          ${submitted
+            ? html`
+              <div class="card rounded-2xl p-5">
+                <div class="text-slate-400 text-sm mb-1">내가 쓴 답</div>
+                <div class="text-lg">${priv.myAnswer}</div>
+                <div class="mt-3 text-green-400 text-sm">✓ 제출 완료 · 다른 사람들 기다리는 중</div>
+              </div>
+            `
+            : html`
+              <div class="space-y-3">
+                <textarea rows="3" maxlength="200" placeholder="내 답변을 입력..."
+                  class="w-full bg-slate-900/60 border border-slate-700 rounded-2xl px-4 py-3 outline-none focus:border-indigo-400 resize-none"
+                  value=${text} onInput=${(e) => setText(e.target.value)}></textarea>
+                <button class="btn w-full py-4 rounded-2xl font-bold bg-indigo-500 hover:bg-indigo-400 text-white disabled:bg-slate-600"
+                  disabled=${!text.trim()}
+                  onClick=${submit}>제출</button>
+              </div>
+            `}
+          <div class="text-center text-slate-400 text-sm">${state.answersCount} / ${state.totalAnswers} 답변 완료</div>
+        </div>
+      `;
+    }
+
+    function PlayerReveal({ state, priv, playerId }) {
+      const r = state.reveal;
+      const isMyAnswer = r.revealedPlayerId === playerId; // only true after reveal
+      const myGuess = r.guesses.find((g) => g.guesserId === playerId)?.targetId;
+      const guess = (id) => socket.emit('player:guess', { targetId: id });
+
+      // before reveal: the answerer is unknown to us. We can't easily tell if it's our own answer.
+      // Server already blocks self-guess. We'll just show options including ourselves, but disable our own button.
+      const me = state.players.find((p) => p.id === playerId);
+
+      const answerer = r.revealedPlayerId ? state.players.find((p) => p.id === r.revealedPlayerId) : null;
+
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="text-slate-400 text-sm text-center">공개 ${r.revealIdx + 1} / ${r.totalReveals}</div>
+          <div class="card rounded-2xl p-3 text-slate-300 text-sm text-center">${state.currentQuestion?.text}</div>
+          <div class=${`card rounded-3xl p-6 text-center ${r.revealed ? '' : 'reveal-pulse'}`}>
+            <div class="text-slate-400 text-xs mb-2">누가 쓴 답일까?</div>
+            <div class="text-xl font-bold leading-snug">"${r.answer}"</div>
+            ${r.revealed && answerer && html`
+              <div class="mt-5 pt-4 border-t border-slate-700">
+                <div class="text-slate-400 text-sm mb-1">정답</div>
+                <div class="text-2xl font-extrabold bg-gradient-to-r from-pink-300 to-indigo-300 bg-clip-text text-transparent">${answerer.name}</div>
+                ${myGuess && html`
+                  <div class="mt-3 text-sm ${myGuess === r.revealedPlayerId ? 'text-green-400' : 'text-rose-400'}">
+                    내 선택: ${state.players.find((p) => p.id === myGuess)?.name || '?'}
+                    ${myGuess === r.revealedPlayerId ? ' · 정답! +1점' : ' · 땡'}
+                  </div>
+                `}
+              </div>
+            `}
+          </div>
+          ${!r.revealed && priv.isCurrentAnswerer && html`
+            <div class="card rounded-2xl p-6 text-center">
+              <div class="text-3xl mb-2">🤐</div>
+              <div class="text-lg font-semibold">이건 내 답이야!</div>
+              <div class="text-slate-400 text-sm mt-1">다른 사람들이 누구일지 추측 중...</div>
+            </div>
+          `}
+          ${!r.revealed && !priv.isCurrentAnswerer && !priv.answeredThisQuestion && html`
+            <div class="card rounded-2xl p-6 text-center">
+              <div class="text-2xl mb-2">👀</div>
+              <div class="text-lg font-semibold">이번 라운드는 관전</div>
+              <div class="text-slate-400 text-sm mt-1">이 질문에 답하지 않아서 추측 못 해요. 다음 질문부터 참여!</div>
+            </div>
+          `}
+          ${!r.revealed && !priv.isCurrentAnswerer && priv.answeredThisQuestion && html`
+            <div>
+              <div class="text-slate-300 mb-2 text-sm">누가 쓴 답일까요?</div>
+              <div class="grid grid-cols-2 gap-2">
+                ${state.players.filter((p) => p.connected).map((p) => html`
+                  <button key=${p.id}
+                    disabled=${p.id === playerId}
+                    class=${`btn rounded-xl px-4 py-3 font-semibold text-left
+                      ${myGuess === p.id ? 'bg-pink-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-white'}
+                      ${p.id === playerId ? 'opacity-30' : ''}`}
+                    onClick=${() => guess(p.id)}>
+                    ${p.name}${p.id === playerId ? ' (나)' : ''}
+                  </button>
+                `)}
+              </div>
+              ${myGuess && html`<div class="text-slate-400 text-sm mt-3 text-center">선택 완료. 결과를 기다려요...</div>`}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function PlayerEnd({ state, playerId }) {
+      const ranked = [...state.players].sort((a, b) => b.score - a.score);
+      const myIdx = ranked.findIndex((p) => p.id === playerId);
+      return html`
+        <div class="fade-in space-y-5">
+          <div class="card rounded-3xl p-8 text-center">
+            <div class="text-5xl mb-3">🏆</div>
+            <h2 class="text-2xl font-extrabold">게임 종료!</h2>
+            <div class="mt-3 text-slate-300">내 순위 <span class="text-white font-bold">${myIdx + 1}</span>위 / ${ranked.length}명</div>
+          </div>
+          <div class="space-y-2">
+            ${ranked.map((p, i) => html`
+              <div key=${p.id} class="card rounded-xl px-4 py-3 flex items-center justify-between
+                ${p.id === playerId ? 'ring-2 ring-indigo-400' : ''}
+                ${i === 0 ? 'ring-2 ring-yellow-400' : ''}">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 text-center font-bold tabular-nums ${i === 0 ? 'text-yellow-300' : 'text-slate-400'}">${i + 1}</span>
+                  <span class="font-semibold">${p.name}${p.id === playerId ? ' (나)' : ''}</span>
+                </div>
+                <span class="font-bold tabular-nums">${p.score}점</span>
+              </div>
+            `)}
+          </div>
+          <div class="text-center text-slate-400 text-sm">호스트가 "다시 하기"를 누르면 새 게임이 시작돼요</div>
+        </div>
+      `;
+    }
+
+    render(html`<${App} />`, document.getElementById('app'));
+  </script>
+</body>
+</html>
