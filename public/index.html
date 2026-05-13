@@ -13,413 +13,261 @@
   <script src="/vendor/htm.umd.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    /* ----------- App shell ----------- */
     html, body, #app { min-height: 100%; }
     body {
       background: var(--bg-section-subtle);
       color: var(--fg-primary);
       -webkit-tap-highlight-color: transparent;
     }
-    .app-shell {
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
+    .app-shell { min-height: 100vh; min-height: 100dvh; display:flex; flex-direction:column; }
     .app-bar {
       position: sticky; top: 0; z-index: 10;
       background: var(--bg-canvas);
       border-bottom: 1px solid var(--border-subtle);
       padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .app-bar__title { font: var(--type-title-md); margin: 0; display: flex; align-items: center; gap: 8px; }
+    .app-bar__title { font: var(--type-title-md); margin: 0; display:flex; align-items:center; gap:8px; }
     .app-bar__title small { font: var(--type-label-sm); color: var(--fg-tertiary); }
-    .app-bar__action { font: var(--type-label-sm); color: var(--fg-tertiary); background: none; border: none; padding: 8px; cursor: pointer; }
+    .app-bar__action { font: var(--type-label-sm); color: var(--fg-tertiary); background:none; border:none; padding:8px; cursor:pointer; }
     .app-bar__action:hover { color: var(--fg-primary); }
 
-    .container {
-      flex: 1;
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 16px 16px 32px;
-      display: flex; flex-direction: column; gap: 16px;
-    }
+    .container { flex:1; width:100%; max-width:720px; margin:0 auto; padding:16px 16px 32px; display:flex; flex-direction:column; gap:16px; }
     .container--narrow { max-width: 480px; }
     .container--centered { justify-content: center; align-items: center; min-height: calc(100vh - 56px); }
 
-    /* ----------- Cards / surfaces ----------- */
-    .card {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-400);
-      padding: 20px;
-    }
+    .card { background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-400); padding: 20px; }
     .card--elevated { box-shadow: var(--shadow-sm); border-color: transparent; }
-    .card--hero {
-      background: var(--bg-canvas);
-      border-radius: var(--radius-500);
-      padding: 28px 20px;
-      text-align: center;
-      box-shadow: var(--shadow-sm);
-    }
-    .card--question {
-      padding: 32px 24px;
-      text-align: center;
-    }
-    .card--brand {
-      background: var(--bg-canvas);
-      border: 1px solid var(--color-orange-150);
-      box-shadow: 0 4px 16px rgba(246, 99, 54, 0.08);
-    }
+    .card--hero { padding: 28px 20px; text-align: center; box-shadow: var(--shadow-sm); border-radius: var(--radius-500); }
+    .card--brand { border-color: var(--color-orange-150); box-shadow: 0 4px 16px rgba(246,99,54,0.08); }
     .card--muted { background: var(--bg-section-subtle); border-color: transparent; }
+    .card--question { padding: 28px 22px; text-align: center; }
     .card__eyebrow { font: var(--type-label-sm); color: var(--fg-tertiary); margin: 0 0 4px; }
     .card__title { font: var(--type-title-lg); margin: 0; }
-    .card__desc { font: var(--type-multi-md); color: var(--fg-secondary); margin: 6px 0 0; }
 
-    /* ----------- Stack / flex helpers ----------- */
-    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack { display:flex; flex-direction:column; gap:12px; }
     .stack--lg { gap: 20px; }
     .stack--sm { gap: 8px; }
-    .row { display: flex; align-items: center; gap: 8px; }
+    .row { display:flex; align-items:center; gap:8px; }
     .row--between { justify-content: space-between; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-2 { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; }
 
     .muted { color: var(--fg-tertiary); }
-    .strong { font-weight: var(--font-weight-strong); }
     .center { text-align: center; }
 
-    /* ----------- Buttons ----------- */
+    /* Buttons */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: 6px; border: none; cursor: pointer;
-      font-family: var(--font-family-base);
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      border:none; cursor:pointer; font-family: var(--font-family-base);
       transition: opacity 120ms, background 120ms, transform 80ms;
-      text-decoration: none; white-space: nowrap;
+      text-decoration:none; white-space:nowrap;
     }
     .btn:active { transform: scale(0.98); }
-    .btn[disabled] { cursor: not-allowed; opacity: 0.4; }
-    .btn--block { width: 100%; }
-
-    .btn--xs { height: 28px; padding: 0 10px; border-radius: 8px; font: var(--type-label-xs); }
-    .btn--sm { height: 36px; padding: 0 14px; border-radius: 10px; font: var(--type-label-sm); }
-    .btn--md { height: 44px; padding: 0 16px; border-radius: 12px; font: var(--type-label-md); }
-    .btn--lg { height: 52px; padding: 0 20px; border-radius: 14px; font: var(--type-label-lg); }
-    .btn--xl { height: 60px; padding: 0 24px; border-radius: 16px; font: var(--type-label-lg); font-size: 17px; }
-
+    .btn[disabled] { cursor:not-allowed; opacity:0.4; }
+    .btn--block { width:100%; }
+    .btn--xs { height:28px; padding:0 10px; border-radius:8px; font: var(--type-label-xs); }
+    .btn--sm { height:36px; padding:0 14px; border-radius:10px; font: var(--type-label-sm); }
+    .btn--md { height:44px; padding:0 16px; border-radius:12px; font: var(--type-label-md); }
+    .btn--lg { height:52px; padding:0 20px; border-radius:14px; font: var(--type-label-lg); }
+    .btn--xl { height:60px; padding:0 24px; border-radius:16px; font: var(--type-label-lg); font-size: 17px; }
     .btn--fill-brand { background: var(--fill-brand); color: var(--color-white); }
     .btn--fill-brand:hover:not([disabled]) { background: var(--color-orange-500); }
     .btn--fill-neutral { background: var(--color-bluegray-900); color: var(--color-white); }
     .btn--fill-neutral:hover:not([disabled]) { background: var(--color-bluegray-800); }
-    .btn--outline-neutral { background: transparent; color: var(--fg-primary); border: 1px solid var(--border-strong); }
+    .btn--outline-neutral { background:transparent; color: var(--fg-primary); border:1px solid var(--border-strong); }
     .btn--outline-neutral:hover:not([disabled]) { background: var(--bg-section-subtle); }
-    .btn--plain-brand { background: transparent; color: var(--color-orange-500); }
-    .btn--plain-neutral { background: transparent; color: var(--fg-secondary); }
-    .btn--soft-brand { background: var(--fill-brand-subtle); color: var(--color-orange-600); }
-    .btn--soft-brand:hover:not([disabled]) { background: var(--color-orange-150); }
-    .btn[disabled].btn--fill-brand { background: var(--fill-brand-disabled); color: var(--color-white); opacity: 1; }
-    .btn[disabled].btn--fill-neutral { background: var(--color-bluegray-200); color: var(--color-white); opacity: 1; }
+    .btn--plain-brand { background:transparent; color: var(--color-orange-500); }
+    .btn--plain-neutral { background:transparent; color: var(--fg-secondary); }
+    .btn[disabled].btn--fill-brand { background: var(--fill-brand-disabled); color: var(--color-white); opacity:1; }
+    .btn[disabled].btn--fill-neutral { background: var(--color-bluegray-200); color: var(--color-white); opacity:1; }
 
-    /* ----------- Fields ----------- */
+    /* Fields */
     .field {
-      display: block; width: 100%;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-default);
-      border-radius: 12px;
-      padding: 14px 16px;
-      font: var(--type-body-md);
-      color: var(--fg-primary);
+      display:block; width:100%; background:var(--bg-canvas);
+      border:1px solid var(--border-default); border-radius:12px;
+      padding:14px 16px; font:var(--type-body-md); color:var(--fg-primary);
       font-family: var(--font-family-base);
       transition: border-color 120ms, box-shadow 120ms;
     }
     .field::placeholder { color: var(--fg-placeholder); }
-    .field:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(246, 99, 54, 0.18); }
-    .field--code {
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.3em;
-      text-align: center;
-      font-weight: var(--font-weight-strongest);
-      font-size: 28px;
-      padding: 16px;
-    }
-    .field--filled { background: var(--bg-section-subtle); border-color: transparent; }
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-group label { font: var(--type-label-sm); color: var(--fg-secondary); }
-    .field-group .help { font: var(--type-desc-md); color: var(--fg-tertiary); }
+    .field:focus { outline:none; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(246,99,54,0.18); }
+    .field--code { font-variant-numeric: tabular-nums; letter-spacing:0.3em; text-align:center; font-weight: var(--font-weight-strongest); font-size: 28px; padding:16px; }
+    .field-group { display:flex; flex-direction:column; gap:6px; }
+    .field-group label { font:var(--type-label-sm); color: var(--fg-secondary); }
+    .field-group .help { font:var(--type-desc-md); color: var(--fg-tertiary); }
     .field-group .help--error { color: var(--fg-danger); }
-    textarea.field { resize: none; }
 
-    /* ----------- Tag (badges) ----------- */
-    .tag {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 0 8px; height: 22px;
-      border-radius: var(--radius-100);
-      font: var(--type-label-xs); font-size: 12px;
-    }
+    /* Tag */
+    .tag { display:inline-flex; align-items:center; gap:4px; padding:0 8px; height:22px; border-radius:var(--radius-100); font:var(--type-label-xs); font-size:12px; }
     .tag--brand-soft { background: var(--color-orange-100); color: var(--color-orange-600); }
     .tag--success-soft { background: var(--color-green-100); color: var(--color-green-600); }
     .tag--trending-soft { background: var(--color-pink-100); color: var(--color-pink-500); }
     .tag--neutral-soft { background: var(--color-bluegray-100); color: var(--color-bluegray-700); }
-    .tag--danger-soft { background: var(--color-red-100); color: var(--color-red-600); }
 
-    /* ----------- Avatar ----------- */
+    /* Avatar */
     .avatar {
-      border-radius: 50%; flex-shrink: 0;
-      display: inline-flex; align-items: center; justify-content: center;
+      border-radius:50%; flex-shrink:0;
+      display:inline-flex; align-items:center; justify-content:center;
       font-family: var(--font-family-base); font-weight: var(--font-weight-strong);
-      color: var(--color-white);
-      background: var(--color-bluegray-500);
+      color: var(--color-white); background: var(--color-bluegray-500);
     }
-    .avatar--sm { width: 32px; height: 32px; font-size: 13px; }
-    .avatar--md { width: 40px; height: 40px; font-size: 15px; }
-    .avatar--lg { width: 48px; height: 48px; font-size: 18px; }
+    .avatar--sm { width:32px; height:32px; font-size:13px; }
+    .avatar--md { width:40px; height:40px; font-size:15px; }
+    .avatar--lg { width:56px; height:56px; font-size:20px; }
+    .avatar--xl { width:72px; height:72px; font-size:26px; }
     .avatar--brand { background: var(--fill-brand); }
     .avatar--offline { background: var(--color-bluegray-200); color: var(--color-bluegray-500); }
 
-    /* ----------- Player row ----------- */
+    /* Player row */
     .player-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 10px 14px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; padding:10px 14px;
       background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
+      border:1px solid var(--border-subtle);
       border-radius: var(--radius-300);
     }
     .player-row + .player-row { margin-top: 8px; }
-    .player-row--active { border-color: var(--border-brand); box-shadow: 0 0 0 2px rgba(246, 99, 54, 0.10); }
-    .player-row__main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .player-row__main { display:flex; align-items:center; gap:10px; min-width:0; }
     .player-row__name { font: var(--type-label-md); }
     .player-row__name--off { color: var(--fg-quaternary); text-decoration: line-through; }
-    .player-row__meta { display: flex; align-items: center; gap: 8px; color: var(--fg-tertiary); }
+    .player-row__meta { display:flex; align-items:center; gap:8px; color: var(--fg-tertiary); }
     .player-row__score { font: var(--type-label-md); color: var(--fg-primary); font-variant-numeric: tabular-nums; }
 
-    /* ----------- Code display ----------- */
-    .room-code-block {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-    }
-    .room-code {
-      font-family: var(--font-family-base);
-      font-weight: var(--font-weight-strongest);
-      font-size: 56px;
-      line-height: 1;
-      letter-spacing: 0.18em;
-      color: var(--fg-primary);
-      font-variant-numeric: tabular-nums;
-    }
-    .room-code--inline {
-      font-size: 32px;
-      letter-spacing: 0.18em;
-    }
-    .url-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 12px;
-      background: var(--fill-brand-subtle);
-      color: var(--color-orange-600);
-      border-radius: var(--radius-full);
-      font: var(--type-label-sm);
-      max-width: 100%;
-      overflow-wrap: anywhere;
-    }
+    /* Room code */
+    .room-code-block { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .room-code { font-family: var(--font-family-base); font-weight: var(--font-weight-strongest); font-size:56px; line-height:1; letter-spacing:0.18em; color: var(--fg-primary); font-variant-numeric: tabular-nums; }
+    .url-pill { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; background: var(--fill-brand-subtle); color: var(--color-orange-600); border-radius: var(--radius-full); font: var(--type-label-sm); max-width:100%; overflow-wrap: anywhere; }
 
-    /* ----------- Question text ----------- */
-    .question-text {
-      font: var(--type-display-sm);
-      letter-spacing: var(--letter-spacing-tight);
-      margin: 0;
-      color: var(--fg-primary);
-    }
-    @media (max-width: 480px) {
-      .question-text { font-size: 22px; line-height: 30px; }
-    }
-    .question-recap {
-      font: var(--type-body-md);
-      color: var(--fg-secondary);
-      margin: 0;
-    }
+    /* Question text */
+    .question-text { font: var(--type-display-sm); letter-spacing: var(--letter-spacing-tight); margin:0; color: var(--fg-primary); }
+    @media (max-width: 480px) { .question-text { font-size: 22px; line-height: 30px; } }
+    .question-recap { font: var(--type-body-md); color: var(--fg-secondary); margin:0; }
 
-    /* ----------- Answer reveal card ----------- */
-    .reveal-card {
-      background: var(--bg-canvas);
-      border: 1px solid var(--color-orange-150);
-      border-radius: var(--radius-500);
-      padding: 28px 24px;
-      text-align: center;
-      position: relative;
-    }
-    .reveal-card.is-pulsing { animation: revealPulse 1.4s ease-in-out infinite; }
-    @keyframes revealPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(246, 99, 54, 0.18); }
-      50% { box-shadow: 0 0 0 12px rgba(246, 99, 54, 0); }
-    }
-    .reveal-card__eyebrow {
-      font: var(--type-label-sm); color: var(--color-orange-500);
-      letter-spacing: 0.04em; text-transform: uppercase;
-      margin-bottom: 12px;
-    }
-    .reveal-card__answer {
-      font: var(--type-title-xl);
-      letter-spacing: var(--letter-spacing-tight);
-      color: var(--fg-primary);
-      margin: 0;
-      word-break: keep-all;
-    }
-    .reveal-card__divider {
-      height: 1px; background: var(--border-subtle);
-      margin: 20px 0 16px;
-    }
-    .reveal-card__answerer {
-      font: var(--type-emphasis-sm);
-      color: var(--fg-brand);
-    }
+    /* Brand mark image */
+    .unni-mark { display:inline-block; vertical-align:middle; flex-shrink:0; }
+    .unni-mark--lg { width:64px; height:64px; }
+    .unni-mark--sm { width:22px; height:22px; }
 
-    /* ----------- Question selector ----------- */
-    .question-list {
-      max-height: 320px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      display: flex; flex-direction: column;
-    }
-    .question-row {
-      display: flex; align-items: flex-start; gap: 10px;
-      padding: 10px 4px;
-      border-bottom: 1px solid var(--border-subtle);
-      cursor: pointer;
-    }
+    /* Question selector */
+    .question-list { max-height: 320px; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; }
+    .question-row { display:flex; align-items:flex-start; gap:10px; padding:10px 4px; border-bottom:1px solid var(--border-subtle); cursor:pointer; }
     .question-row:last-child { border-bottom: none; }
-    .question-row__text { flex: 1; font: var(--type-body-md); color: var(--fg-primary); }
+    .question-row__text { flex:1; font: var(--type-body-md); color: var(--fg-primary); }
     .question-row__text--off { color: var(--fg-quaternary); }
-    .question-row__remove {
-      background: none; border: none; padding: 0;
-      color: var(--fg-danger); font: var(--type-label-sm); cursor: pointer;
-    }
+    .question-row__remove { background:none; border:none; padding:0; color: var(--fg-danger); font: var(--type-label-sm); cursor:pointer; }
     .check-box {
-      width: 22px; height: 22px; flex-shrink: 0;
-      border: 1.5px solid var(--border-strong);
-      border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
+      width:22px; height:22px; flex-shrink:0;
+      border:1.5px solid var(--border-strong); border-radius:6px;
+      display:flex; align-items:center; justify-content:center;
       background: var(--bg-canvas);
-      transition: all 120ms;
-      margin-top: 1px;
+      transition: all 120ms; margin-top: 1px;
     }
     .check-box.is-on { background: var(--fill-brand); border-color: var(--fill-brand); }
-    .check-box svg { width: 14px; height: 14px; color: white; opacity: 0; transition: opacity 120ms; }
+    .check-box svg { width:14px; height:14px; color: white; opacity: 0; transition: opacity 120ms; }
     .check-box.is-on svg { opacity: 1; }
 
-    /* ----------- Guess buttons grid ----------- */
-    .guess-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .guess-btn {
-      display: flex; align-items: center; gap: 8px;
-      padding: 14px 14px;
+    /* Vote grid */
+    .vote-grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+    .vote-btn {
+      display:flex; align-items:center; gap:10px; padding:14px;
       background: var(--bg-canvas);
       border: 1.5px solid var(--border-default);
       border-radius: var(--radius-300);
       cursor: pointer;
+      font: var(--type-label-md); color: var(--fg-primary);
       font-family: var(--font-family-base);
-      font: var(--type-label-md);
-      color: var(--fg-primary);
       text-align: left;
       transition: all 120ms;
     }
-    .guess-btn:hover:not([disabled]) { border-color: var(--border-strong); }
-    .guess-btn.is-selected {
-      background: var(--fill-brand);
+    .vote-btn:hover:not([disabled]) { border-color: var(--border-strong); }
+    .vote-btn.is-selected {
+      background: var(--fill-brand); color: var(--color-white); border-color: var(--fill-brand);
+    }
+    .vote-btn.is-selected .avatar { background: rgba(255,255,255,0.25); color: var(--color-white); }
+    .vote-btn[disabled] { opacity: 0.35; cursor:not-allowed; }
+
+    /* Pill counter */
+    .pill-counter { display:inline-flex; align-items:baseline; gap:4px; padding:8px 14px; background: var(--bg-canvas); border:1px solid var(--border-subtle); border-radius: var(--radius-full); font: var(--type-label-sm); color: var(--fg-secondary); }
+    .pill-counter strong { font: var(--type-emphasis-sm); color: var(--fg-primary); }
+
+    /* Spotlight card (1st place reveal) */
+    .spotlight-card {
+      border-radius: var(--radius-600);
+      padding: 28px 22px;
+      text-align: center;
       color: var(--color-white);
-      border-color: var(--fill-brand);
+      background: radial-gradient(ellipse at 30% 70%, #FFA78C 0%, #FF6A3B 35%, #FF6A3B 50%, #FF7878 75%, #FF9C9C 100%);
+      box-shadow: 0 12px 32px rgba(246,99,54,0.30);
+      position: relative;
+      overflow: hidden;
     }
-    .guess-btn.is-selected .avatar { background: rgba(255,255,255,0.25); color: var(--color-white); }
-    .guess-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-
-    /* ----------- Empty + loading ----------- */
-    .empty-state {
-      text-align: center; padding: 24px;
-      color: var(--fg-tertiary); font: var(--type-multi-md);
-    }
-    .pill-counter {
-      display: inline-flex; align-items: baseline; gap: 4px;
-      padding: 8px 14px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-full);
+    .spotlight-card__eyebrow {
       font: var(--type-label-sm);
-      color: var(--fg-secondary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.92);
+      margin: 0 0 8px;
     }
-    .pill-counter strong {
-      font: var(--type-emphasis-sm);
-      color: var(--fg-primary);
+    .spotlight-card__names {
+      font: var(--type-emphasis-md);
+      letter-spacing: var(--letter-spacing-tight);
+      margin: 0 0 14px;
+      word-break: keep-all;
+    }
+    .spotlight-card__mic { font-size: 36px; line-height:1; margin-bottom: 8px; }
+    .spotlight-card__prompt {
+      font: var(--type-multi-md); color: rgba(255,255,255,0.95);
+      max-width: 360px; margin: 0 auto;
+    }
+    .spotlight-card__count {
+      display: inline-block; margin-top: 12px;
+      padding: 4px 10px; border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.18);
+      font: var(--type-label-sm);
     }
 
-    /* ----------- Leaderboard ----------- */
-    .rank-row {
-      display: flex; align-items: center; gap: 14px;
-      padding: 12px 16px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-300);
+    /* Bar chart */
+    .bar-list { display:flex; flex-direction:column; gap:10px; }
+    .bar-row { display:flex; flex-direction:column; gap:6px; }
+    .bar-row__head { display:flex; align-items:center; gap:8px; }
+    .bar-row__name { flex:1; font: var(--type-label-md); }
+    .bar-row__count { font: var(--type-emphasis-sm); font-variant-numeric: tabular-nums; min-width:24px; text-align:right; }
+    .bar-row__track {
+      height: 10px; background: var(--bg-section-subtle); border-radius: var(--radius-full); overflow:hidden;
     }
+    .bar-row__fill {
+      height: 100%; background: var(--color-bluegray-300);
+      border-radius: var(--radius-full);
+      transition: width 480ms var(--easing-decelerate);
+    }
+    .bar-row.is-top .bar-row__fill { background: var(--fill-brand); }
+    .bar-row.is-top .bar-row__name { color: var(--color-orange-600); font-weight: var(--font-weight-strongest); }
+    .bar-row__voters { font: var(--type-desc-sm); color: var(--fg-tertiary); }
+
+    /* Empty state */
+    .empty-state { text-align:center; padding:24px; color: var(--fg-tertiary); font: var(--type-multi-md); }
+
+    /* Leaderboard */
+    .rank-row { display:flex; align-items:center; gap:14px; padding:12px 16px; background: var(--bg-canvas); border:1px solid var(--border-subtle); border-radius: var(--radius-300); }
     .rank-row + .rank-row { margin-top: 8px; }
-    .rank-row--first {
-      background: linear-gradient(135deg, var(--color-orange-50), var(--color-orange-100));
-      border-color: var(--color-orange-150);
-    }
-    .rank-row--me { box-shadow: 0 0 0 2px rgba(246, 99, 54, 0.20); }
-    .rank-num {
-      width: 28px; text-align: center;
-      font: var(--type-emphasis-sm);
-      color: var(--fg-tertiary);
-      font-variant-numeric: tabular-nums;
-    }
+    .rank-row--first { background: linear-gradient(135deg, var(--color-orange-50), var(--color-orange-100)); border-color: var(--color-orange-150); }
+    .rank-row--me { box-shadow: 0 0 0 2px rgba(246,99,54,0.20); }
+    .rank-num { width:28px; text-align:center; font: var(--type-emphasis-sm); color: var(--fg-tertiary); font-variant-numeric: tabular-nums; }
     .rank-num--gold { color: var(--color-orange-500); }
-    .rank-row__name { flex: 1; font: var(--type-label-lg); }
+    .rank-row__name { flex:1; font: var(--type-label-lg); }
     .rank-row__score { font: var(--type-label-lg); font-variant-numeric: tabular-nums; }
 
-    /* ----------- Brand mark in hero ----------- */
-    .brand-mark {
-      width: 56px; height: 56px;
-      border-radius: var(--radius-full);
-      background: radial-gradient(ellipse at 30% 70%, #FFA78C 0%, #FF6A3B 35%, #FF6A3B 50%, #FF7878 75%, #FF9C9C 100%);
-      box-shadow: 0 6px 20px rgba(246, 99, 54, 0.30);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: white; font-size: 28px;
-    }
-    /* ----------- Unni mark (콤마 형태 강남언니 로고) ----------- */
-    .unni-mark {
-      display: inline-block; vertical-align: middle;
-      flex-shrink: 0;
-    }
-    .unni-mark--lg { width: 64px; height: 64px; }
-    .unni-mark--sm { width: 22px; height: 22px; }
+    /* Brand mark hero (still used for end screens) */
+    .brand-mark { width:56px; height:56px; border-radius: var(--radius-full); background: radial-gradient(ellipse at 30% 70%, #FFA78C 0%, #FF6A3B 35%, #FF6A3B 50%, #FF7878 75%, #FF9C9C 100%); box-shadow: 0 6px 20px rgba(246,99,54,0.30); display:inline-flex; align-items:center; justify-content:center; color:white; font-size:28px; }
 
-    /* ----------- Animations ----------- */
+    /* Animations */
     .fade-in { animation: fade 0.32s var(--easing-decelerate); }
-    @keyframes fade {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .pulse-soft { animation: pulseSoft 1.6s ease-in-out infinite; }
+    @keyframes pulseSoft {
+      0%,100% { box-shadow: 0 0 0 0 rgba(246,99,54,0.20); }
+      50% { box-shadow: 0 0 0 14px rgba(246,99,54,0); }
     }
-
-    /* ----------- Vote tally row ----------- */
-    .tally-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 14px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-300);
-      gap: 12px;
-    }
-    .tally-row + .tally-row { margin-top: 6px; }
-    .tally-row--correct {
-      background: var(--color-green-50);
-      border-color: var(--color-green-150);
-    }
-    .tally-row__name { font: var(--type-label-md); display: flex; align-items: center; gap: 6px; }
-    .tally-row__voters { font: var(--type-desc-md); color: var(--fg-tertiary); flex: 1; text-align: right; }
-    .tally-row__count {
-      font: var(--type-emphasis-sm); font-variant-numeric: tabular-nums;
-      min-width: 28px; text-align: right;
-    }
-
-    /* Make Tailwind-style helpers fall back gracefully — but we don't include Tailwind anymore.
-       All classes used are in this file. */
   </style>
 </head>
 <body>
@@ -427,11 +275,11 @@
   <script>
     const { h, render } = preact;
     const html = htm.bind(h);
-    const { useEffect, useState, useRef, useMemo } = preactHooks;
+    const { useEffect, useState, useMemo } = preactHooks;
 
     const socket = io({ transports: ['websocket', 'polling'] });
 
-    const STORAGE_KEY = 'gtk_session_v2';
+    const STORAGE_KEY = 'gtk_session_v3'; // bumped — schema changed
     const loadSession = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } };
     const saveSession = (s) => localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     const clearSession = () => localStorage.removeItem(STORAGE_KEY);
@@ -448,7 +296,7 @@
     function App() {
       const [role, setRole] = useState(null);
       const [state, setState] = useState(null);
-      const [priv, setPriv] = useState({ myAnswer: null, isCurrentAnswerer: false, answeredThisQuestion: false });
+      const [priv, setPriv] = useState({ myVote: null, isSpotlight: false });
       const [playerId, setPlayerId] = useState(null);
       const [error, setError] = useState('');
 
@@ -479,19 +327,13 @@
           if (res?.ok) { setRole('host'); saveSession({ role: 'host', code: res.code }); }
         });
       };
-
       const becomePlayer = (code, name) => {
         setError('');
         socket.emit('player:join', { code, name }, (res) => {
-          if (res?.ok) {
-            setRole('player'); setPlayerId(res.playerId);
-            saveSession({ role: 'player', code, name, playerId: res.playerId });
-          } else {
-            setError(res?.error || '입장 실패');
-          }
+          if (res?.ok) { setRole('player'); setPlayerId(res.playerId); saveSession({ role: 'player', code, name, playerId: res.playerId }); }
+          else setError(res?.error || '입장 실패');
         });
       };
-
       const leave = () => { clearSession(); location.href = location.pathname; };
 
       if (!role) return html`<${Home} onHost=${becomeHost} onJoin=${becomePlayer} error=${error} />`;
@@ -501,13 +343,7 @@
     }
 
     function Loading() {
-      return html`
-        <div class="app-shell">
-          <div class="container container--centered">
-            <div class="muted">접속 중…</div>
-          </div>
-        </div>
-      `;
+      return html`<div class="app-shell"><div class="container container--centered"><div class="muted">접속 중…</div></div></div>`;
     }
 
     function Home({ onHost, onJoin, error }) {
@@ -523,7 +359,7 @@
               <div class="center stack" style="align-items:center; margin-bottom:32px;">
                 <img src="/vendor/unni/assets/logo/mark_unni.svg" alt="강남언니" class="unni-mark unni-mark--lg" />
                 <h1 class="type-display-md" style="margin:0; letter-spacing:var(--letter-spacing-tight);">겟투노우</h1>
-                <p class="type-multi-md muted" style="margin:0;">서로의 답변을 맞춰보는 워크샵 게임</p>
+                <p class="type-multi-md muted" style="margin:0;">"이 사람 같은데?" 다 같이 투표하고<br/>1등이 한마디 들려주는 게임</p>
               </div>
               <div class="stack" style="width:100%;">
                 <button class="btn btn--xl btn--fill-brand btn--block" onClick=${() => setMode('host')}>방 만들기 (호스트)</button>
@@ -540,7 +376,7 @@
             <div class="container container--narrow container--centered">
               <div class="card card--elevated" style="width:100%;">
                 <h2 class="type-title-lg" style="margin:0 0 6px;">방 만들기</h2>
-                <p class="type-multi-md muted" style="margin:0 0 20px;">방 코드가 발급돼요. 같이할 사람들에게 코드를 알려주세요.</p>
+                <p class="type-multi-md muted" style="margin:0 0 20px;">방 코드 4자리가 발급돼요. 같이할 사람들에게 알려주세요.</p>
                 <div class="stack">
                   <button class="btn btn--lg btn--fill-brand btn--block" onClick=${onHost}>방 만들기</button>
                   <button class="btn btn--md btn--plain-neutral btn--block" onClick=${() => setMode(null)}>뒤로</button>
@@ -560,8 +396,7 @@
               <div class="stack" style="gap:14px;">
                 <div class="field-group">
                   <label>방 코드</label>
-                  <input type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4"
-                    class="field field--code"
+                  <input type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="field field--code"
                     placeholder="0000" value=${code}
                     onInput=${(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} />
                 </div>
@@ -582,7 +417,7 @@
       `;
     }
 
-    function PlayerAvatar({ name, isOff, size = 'sm', brand = false }) {
+    function PlayerAvatar({ name, isOff = false, size = 'sm', brand = false }) {
       const cls = `avatar avatar--${size} ${brand ? 'avatar--brand' : ''} ${isOff ? 'avatar--offline' : ''}`;
       return html`<span class=${cls}>${(name?.[0] || '?').toUpperCase()}</span>`;
     }
@@ -597,9 +432,9 @@
                 <span class=${`player-row__name ${!p.connected ? 'player-row__name--off' : ''}`}>${p.name}</span>
               </div>
               <div class="player-row__meta">
-                ${hostView && p.hasAnswered && html`<span class="tag tag--success-soft">${checkIcon}답변</span>`}
-                ${hostView && p.hasGuessed && html`<span class="tag tag--trending-soft">${checkIcon}추측</span>`}
-                <span class="player-row__score">${p.score}</span>
+                ${hostView && p.hasVoted && html`<span class="tag tag--success-soft">${checkIcon}투표</span>`}
+                ${p.isOnSpotlight && html`<span class="tag tag--brand-soft">👑 1등</span>`}
+                <span class="player-row__score">${p.score}👑</span>
               </div>
             </div>
           `)}
@@ -619,8 +454,8 @@
           </header>
           <div class="container">
             ${state.phase === 'lobby' && html`<${HostLobby} state=${state} />`}
-            ${state.phase === 'question' && html`<${HostQuestion} state=${state} />`}
-            ${state.phase === 'reveal' && html`<${HostReveal} state=${state} />`}
+            ${state.phase === 'vote' && html`<${HostVote} state=${state} />`}
+            ${state.phase === 'result' && html`<${HostResult} state=${state} />`}
             ${state.phase === 'gameEnd' && html`<${HostEnd} state=${state} />`}
           </div>
         </div>
@@ -633,10 +468,7 @@
       const start = () => socket.emit('host:start');
       const toggle = (id) => socket.emit('host:toggleQuestion', { questionId: id });
       const selectAll = (v) => socket.emit('host:selectAll', { value: v });
-      const add = () => {
-        const t = newQ.trim(); if (!t) return;
-        socket.emit('host:addQuestion', { text: t }); setNewQ('');
-      };
+      const add = () => { const t = newQ.trim(); if (!t) return; socket.emit('host:addQuestion', { text: t }); setNewQ(''); };
       const remove = (id) => socket.emit('host:removeQuestion', { questionId: id });
       const connected = state.players.filter((p) => p.connected).length;
 
@@ -672,7 +504,7 @@
             <div class="card">
               <div class="question-list">
                 ${state.questions.map((q) => html`
-                  <label key=${q.id} class="question-row" onClick=${(e) => { if (e.target.tagName === 'BUTTON') e.preventDefault(); }}>
+                  <label key=${q.id} class="question-row">
                     <span class=${`check-box ${q.selected ? 'is-on' : ''}`} onClick=${(e) => { e.preventDefault(); toggle(q.id); }}>${checkIcon}</span>
                     <span class=${`question-row__text ${!q.selected ? 'question-row__text--off' : ''}`}>${q.text}</span>
                     ${q.custom && html`<button class="question-row__remove" onClick=${(e) => { e.preventDefault(); remove(q.id); }}>삭제</button>`}
@@ -681,7 +513,7 @@
               </div>
             </div>
             <div class="row" style="gap:8px;">
-              <input type="text" placeholder="새 질문 추가" class="field" style="flex:1;"
+              <input type="text" placeholder="새 질문 추가 (예: 영화 주인공 같은 사람은?)" class="field" style="flex:1;"
                 value=${newQ} onInput=${(e) => setNewQ(e.target.value)}
                 onKeyDown=${(e) => { if (e.key === 'Enter') add(); }} />
               <button class="btn btn--md btn--outline-neutral" onClick=${add}>추가</button>
@@ -697,101 +529,99 @@
       `;
     }
 
-    function HostQuestion({ state }) {
-      const force = () => socket.emit('host:forceReveal');
-      const answered = state.players.filter((p) => p.hasAnswered).length;
-      const waiting = state.players.filter((p) => p.connected && !p.hasAnswered).map((p) => p.name);
+    function HostVote({ state }) {
+      const force = () => socket.emit('host:forceResult');
+      const voted = state.vote?.voted ?? 0;
+      const total = state.vote?.total ?? 0;
+      const waiting = state.players.filter((p) => p.connected && !p.hasVoted).map((p) => p.name);
 
       return html`
         <div class="stack stack--lg">
           <div class="row row--between">
             <span class="pill-counter">문제 <strong>${state.currentQuestionIdx + 1}</strong> / ${state.totalQuestions}</span>
-            <span class="pill-counter">답변 <strong>${answered}</strong> / ${state.totalAnswers}</span>
+            <span class="pill-counter">투표 <strong>${voted}</strong> / ${total}</span>
           </div>
           <div class="card card--question card--elevated">
             <p class="question-text">${state.currentQuestion?.text}</p>
           </div>
           <div class="card">
-            <p class="card__eyebrow">아직 답변 안 한 사람</p>
+            <p class="card__eyebrow">아직 투표 안 한 사람</p>
             ${waiting.length === 0
-              ? html`<p class="card__title" style="color:var(--fg-success);">모두 완료! 곧 공개</p>`
+              ? html`<p class="card__title" style="color:var(--fg-success);">모두 완료! 곧 결과 공개</p>`
               : html`<p class="type-body-lg" style="margin:0;">${waiting.join(', ')}</p>`}
           </div>
           <button class="btn btn--md btn--outline-neutral btn--block"
-            disabled=${state.answersCount === 0}
-            onClick=${force}>지금 공개 단계로 (남은 사람 건너뛰기)</button>
+            disabled=${voted === 0}
+            onClick=${force}>지금 결과 보기 (남은 사람 건너뛰기)</button>
         </div>
       `;
     }
 
-    function HostReveal({ state }) {
-      const r = state.reveal;
-      const revealNow = () => socket.emit('host:revealNow');
-      const next = () => socket.emit('host:nextReveal');
-      const guesserCount = r.guesses.length;
-      const eligibleBefore = Math.max(0, r.totalReveals - 1);
-      const answerer = r.revealedPlayerId ? state.players.find((p) => p.id === r.revealedPlayerId) : null;
+    function BarChart({ players, tally, topPlayerIds }) {
+      // ensure all connected players appear even if 0 votes
+      const max = Math.max(1, ...tally.map((t) => t.count));
+      const tallyMap = new Map(tally.map((t) => [t.playerId, t]));
+      const rows = players
+        .filter((p) => p.connected || tallyMap.has(p.id))
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          count: tallyMap.get(p.id)?.count ?? 0,
+          voters: tallyMap.get(p.id)?.voters ?? [],
+          isTop: topPlayerIds.includes(p.id),
+        }))
+        .sort((a, b) => b.count - a.count);
+      const nameOf = (id) => players.find((p) => p.id === id)?.name || '?';
+      return html`
+        <div class="bar-list">
+          ${rows.map((r) => html`
+            <div key=${r.id} class=${`bar-row ${r.isTop && r.count > 0 ? 'is-top' : ''}`}>
+              <div class="bar-row__head">
+                <${PlayerAvatar} name=${r.name} size="sm" brand=${r.isTop && r.count > 0} />
+                <span class="bar-row__name">${r.name}</span>
+                <span class="bar-row__count">${r.count}</span>
+              </div>
+              <div class="bar-row__track"><div class="bar-row__fill" style=${`width: ${(r.count / max) * 100}%`}></div></div>
+              ${r.voters.length > 0 && html`<div class="bar-row__voters">${r.voters.map((v) => nameOf(v)).join(', ')}</div>`}
+            </div>
+          `)}
+        </div>
+      `;
+    }
 
-      const tally = useMemo(() => {
-        if (!r.revealed) return [];
-        const m = new Map();
-        for (const g of r.guesses) {
-          const p = state.players.find((x) => x.id === g.targetId);
-          if (!p) continue;
-          if (!m.has(p.id)) m.set(p.id, { player: p, count: 0, voters: [] });
-          const v = state.players.find((x) => x.id === g.guesserId);
-          m.get(p.id).count += 1;
-          if (v) m.get(p.id).voters.push(v.name);
-        }
-        return [...m.values()].sort((a, b) => b.count - a.count);
-      }, [r.revealed, r.guesses, state.players]);
+    function HostResult({ state }) {
+      const r = state.result;
+      const next = () => socket.emit('host:nextQuestion');
+      const topNames = r.topPlayerIds.map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean);
+      const isTie = r.topPlayerIds.length > 1;
 
       return html`
         <div class="stack stack--lg">
           <div class="row row--between">
             <span class="pill-counter">문제 <strong>${state.currentQuestionIdx + 1}</strong> / ${state.totalQuestions}</span>
-            <span class="pill-counter">공개 <strong>${r.revealIdx + 1}</strong> / ${r.totalReveals}</span>
+            <span class="pill-counter">결과</span>
           </div>
-          <div class="card card--muted">
-            <p class="question-recap">${state.currentQuestion?.text}</p>
-          </div>
-          <div class=${`reveal-card ${r.revealed ? '' : 'is-pulsing'}`}>
-            <div class="reveal-card__eyebrow">누가 쓴 답일까?</div>
-            <p class="reveal-card__answer">"${r.answer}"</p>
-            ${r.revealed && answerer && html`
-              <div>
-                <div class="reveal-card__divider"></div>
-                <div class="card__eyebrow">정답</div>
-                <div class="reveal-card__answerer">${answerer.name}</div>
-              </div>
-            `}
-          </div>
-          ${!r.revealed && html`
-            <div class="card">
-              <p class="card__eyebrow">추측 진행</p>
-              <p class="type-emphasis-sm" style="margin:4px 0 0;">${guesserCount} / ${eligibleBefore}</p>
+          <div class="card card--muted"><p class="question-recap">${state.currentQuestion?.text}</p></div>
+
+          ${r.topCount > 0 && html`
+            <div class="spotlight-card">
+              <div class="spotlight-card__mic">🎤</div>
+              <p class="spotlight-card__eyebrow">${isTie ? '공동 1등' : '1등'}</p>
+              <p class="spotlight-card__names">${topNames.join(' · ')}</p>
+              <p class="spotlight-card__prompt">${isTie
+                ? '한마디 들려주세요 - 정확히 본 건지, 오해인지 풀어주세요'
+                : '한마디 들려주세요 - 정확히 본 건지, 오해인지 풀어주세요'}</p>
+              <span class="spotlight-card__count">총 ${r.topCount}표</span>
             </div>
           `}
-          ${r.revealed && html`
-            <div>
-              <h3 class="type-title-md" style="margin:0 0 12px;">투표 결과</h3>
-              ${tally.length === 0 && html`<div class="empty-state">투표 없음</div>`}
-              ${tally.map((t) => html`
-                <div key=${t.player.id} class=${`tally-row ${t.player.id === r.revealedPlayerId ? 'tally-row--correct' : ''}`}>
-                  <div class="tally-row__name">
-                    <${PlayerAvatar} name=${t.player.name} size="sm" />
-                    <span>${t.player.name}</span>
-                    ${t.player.id === r.revealedPlayerId && html`<span class="tag tag--success-soft">정답</span>`}
-                  </div>
-                  <span class="tally-row__voters">${t.voters.join(', ')}</span>
-                  <span class="tally-row__count">${t.count}</span>
-                </div>
-              `)}
-            </div>
-          `}
-          ${!r.revealed
-            ? html`<button class="btn btn--xl btn--fill-brand btn--block" onClick=${revealNow}>지금 정답 공개</button>`
-            : html`<button class="btn btn--xl btn--fill-neutral btn--block" onClick=${next}>다음 →</button>`}
+          ${r.topCount === 0 && html`<div class="card empty-state">투표가 없네요</div>`}
+
+          <section>
+            <h3 class="type-title-md" style="margin:0 0 12px;">전체 결과</h3>
+            <${BarChart} players=${state.players} tally=${r.tally} topPlayerIds=${r.topPlayerIds} />
+          </section>
+
+          <button class="btn btn--xl btn--fill-neutral btn--block" onClick=${next}>다음 질문 →</button>
         </div>
       `;
     }
@@ -804,7 +634,7 @@
           <div class="card card--hero card--brand">
             <span class="brand-mark" style="margin-bottom:12px;">🏆</span>
             <h2 class="type-display-md" style="margin:0; letter-spacing:var(--letter-spacing-tight);">게임 종료!</h2>
-            <p class="type-multi-md muted" style="margin:6px 0 0;">잘했어, 모두 수고했어!</p>
+            <p class="type-multi-md muted" style="margin:6px 0 0;">받은 1등 횟수 순위</p>
           </div>
           <section>
             <h3 class="type-title-md" style="margin:0 0 12px;">최종 순위</h3>
@@ -813,7 +643,7 @@
                 <span class=${`rank-num ${i === 0 ? 'rank-num--gold' : ''}`}>${i + 1}</span>
                 <${PlayerAvatar} name=${p.name} size="md" brand=${i === 0} />
                 <span class="rank-row__name">${p.name}</span>
-                <span class="rank-row__score">${p.score}점</span>
+                <span class="rank-row__score">${p.score}👑</span>
               </div>
             `)}
           </section>
@@ -831,15 +661,15 @@
               <${PlayerAvatar} name=${me?.name || '?'} brand size="sm" />
               <div style="min-width:0;">
                 <div class="type-label-md" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${me?.name || '?'}</div>
-                <div class="type-desc-md muted">방 ${state.code} · ${me?.score ?? 0}점</div>
+                <div class="type-desc-md muted">방 ${state.code} · ${me?.score ?? 0}👑</div>
               </div>
             </div>
             <button class="app-bar__action" onClick=${onLeave}>나가기</button>
           </header>
           <div class="container container--narrow">
             ${state.phase === 'lobby' && html`<${PlayerLobby} state=${state} />`}
-            ${state.phase === 'question' && html`<${PlayerQuestion} state=${state} priv=${priv} />`}
-            ${state.phase === 'reveal' && html`<${PlayerReveal} state=${state} priv=${priv} playerId=${playerId} />`}
+            ${state.phase === 'vote' && html`<${PlayerVote} state=${state} priv=${priv} playerId=${playerId} />`}
+            ${state.phase === 'result' && html`<${PlayerResult} state=${state} priv=${priv} playerId=${playerId} />`}
             ${state.phase === 'gameEnd' && html`<${PlayerEnd} state=${state} playerId=${playerId} />`}
           </div>
         </div>
@@ -862,11 +692,9 @@
       `;
     }
 
-    function PlayerQuestion({ state, priv }) {
-      const [text, setText] = useState('');
-      const submitted = priv.myAnswer !== null && priv.myAnswer !== '';
-      useEffect(() => { setText(''); }, [state.currentQuestion?.id]);
-      const submit = () => { const t = text.trim(); if (!t) return; socket.emit('player:answer', { answer: t }); };
+    function PlayerVote({ state, priv, playerId }) {
+      const myVote = priv.myVote;
+      const submit = (id) => socket.emit('player:vote', { targetId: id });
 
       return html`
         <div class="stack stack--lg">
@@ -874,88 +702,64 @@
           <div class="card card--question card--elevated">
             <p class="question-text">${state.currentQuestion?.text}</p>
           </div>
-          ${submitted
-            ? html`
-              <div class="card">
-                <p class="card__eyebrow">내가 쓴 답</p>
-                <p class="type-body-lg" style="margin:6px 0 0;">${priv.myAnswer}</p>
-                <p class="tag tag--success-soft" style="margin-top:14px;">${checkIcon} 제출 완료</p>
-                <p class="muted type-desc-md" style="margin:8px 0 0;">다른 사람들을 기다리는 중…</p>
-              </div>
-            `
-            : html`
-              <div class="stack">
-                <textarea rows="3" maxlength="200" placeholder="내 답변을 입력…" class="field"
-                  value=${text} onInput=${(e) => setText(e.target.value)}></textarea>
-                <button class="btn btn--xl btn--fill-brand btn--block"
-                  disabled=${!text.trim()} onClick=${submit}>제출</button>
-              </div>
-            `}
-          <div class="center muted type-desc-md">${state.answersCount} / ${state.totalAnswers} 답변 완료</div>
+          <div>
+            <p class="card__eyebrow" style="margin-bottom:8px;">이런 사람 같다 싶으면 한 명 선택</p>
+            <div class="vote-grid">
+              ${state.players.filter((p) => p.connected).map((p) => html`
+                <button key=${p.id} disabled=${p.id === playerId}
+                  class=${`vote-btn ${myVote === p.id ? 'is-selected' : ''}`}
+                  onClick=${() => submit(p.id)}>
+                  <${PlayerAvatar} name=${p.name} size="sm" />
+                  <span>${p.name}${p.id === playerId ? ' (나)' : ''}</span>
+                </button>
+              `)}
+            </div>
+            ${myVote
+              ? html`<p class="muted center type-desc-md" style="margin-top:12px;">투표 완료 · 다른 사람 누르면 변경돼요</p>`
+              : html`<p class="muted center type-desc-md" style="margin-top:12px;">한 명을 골라주세요 (자기 자신 제외)</p>`}
+          </div>
+          <div class="center muted type-desc-md">${state.vote?.voted ?? 0} / ${state.vote?.total ?? 0} 투표 완료</div>
         </div>
       `;
     }
 
-    function PlayerReveal({ state, priv, playerId }) {
-      const r = state.reveal;
-      const myGuess = r.guesses.find((g) => g.guesserId === playerId)?.targetId;
-      const guess = (id) => socket.emit('player:guess', { targetId: id });
-      const answerer = r.revealedPlayerId ? state.players.find((p) => p.id === r.revealedPlayerId) : null;
+    function PlayerResult({ state, priv, playerId }) {
+      const r = state.result;
+      const isSpotlight = priv.isSpotlight;
+      const topNames = r.topPlayerIds.map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean);
+      const isTie = r.topPlayerIds.length > 1;
 
       return html`
         <div class="stack stack--lg">
-          <div class="center muted type-desc-md">공개 ${r.revealIdx + 1} / ${r.totalReveals}</div>
-          <div class="card card--muted">
-            <p class="question-recap">${state.currentQuestion?.text}</p>
-          </div>
-          <div class=${`reveal-card ${r.revealed ? '' : 'is-pulsing'}`}>
-            <div class="reveal-card__eyebrow">누가 쓴 답일까?</div>
-            <p class="reveal-card__answer">"${r.answer}"</p>
-            ${r.revealed && answerer && html`
-              <div>
-                <div class="reveal-card__divider"></div>
-                <div class="card__eyebrow">정답</div>
-                <div class="reveal-card__answerer">${answerer.name}</div>
-                ${myGuess && html`
-                  <p class=${`type-label-md`} style=${`margin:14px 0 0; color: ${myGuess === r.revealedPlayerId ? 'var(--fg-success)' : 'var(--fg-danger)'};`}>
-                    내 선택: ${state.players.find((p) => p.id === myGuess)?.name || '?'}
-                    ${myGuess === r.revealedPlayerId ? ' · 정답! +1점' : ' · 땡'}
-                  </p>
-                `}
-              </div>
-            `}
-          </div>
-          ${!r.revealed && priv.isCurrentAnswerer && html`
-            <div class="card card--hero">
-              <div style="font-size:36px; line-height:1;">🤐</div>
-              <p class="type-title-md" style="margin:10px 0 4px;">이건 내 답이야!</p>
-              <p class="type-multi-md muted" style="margin:0;">다른 사람들이 누구일지 추측하는 중…</p>
+          <div class="center muted type-desc-md">결과</div>
+          <div class="card card--muted"><p class="question-recap">${state.currentQuestion?.text}</p></div>
+
+          ${isSpotlight && html`
+            <div class="spotlight-card pulse-soft">
+              <div class="spotlight-card__mic">🎤</div>
+              <p class="spotlight-card__eyebrow">너의 차례야</p>
+              <p class="spotlight-card__names">${isTie ? `공동 1등 · ${topNames.join(' · ')}` : `1등은 너!`}</p>
+              <p class="spotlight-card__prompt">한마디 들려줘 — "정확하다" 인증이든 "오해다" 해명이든</p>
+              <span class="spotlight-card__count">${r.topCount}표</span>
             </div>
           `}
-          ${!r.revealed && !priv.isCurrentAnswerer && !priv.answeredThisQuestion && html`
-            <div class="card card--hero">
-              <div style="font-size:36px; line-height:1;">👀</div>
-              <p class="type-title-md" style="margin:10px 0 4px;">이번 라운드는 관전</p>
-              <p class="type-multi-md muted" style="margin:0;">이 질문에 답을 안 써서 추측 못 해요. 다음부터 같이!</p>
+          ${!isSpotlight && r.topCount > 0 && html`
+            <div class="spotlight-card">
+              <div class="spotlight-card__mic">🎤</div>
+              <p class="spotlight-card__eyebrow">${isTie ? '공동 1등' : '1등'}</p>
+              <p class="spotlight-card__names">${topNames.join(' · ')}</p>
+              <p class="spotlight-card__prompt">한마디 듣고 다음으로 갈게요</p>
+              <span class="spotlight-card__count">${r.topCount}표</span>
             </div>
           `}
-          ${!r.revealed && !priv.isCurrentAnswerer && priv.answeredThisQuestion && html`
-            <div>
-              <p class="card__eyebrow" style="margin-bottom:8px;">누가 쓴 답일까요?</p>
-              <div class="guess-grid">
-                ${state.players.filter((p) => p.connected).map((p) => html`
-                  <button key=${p.id}
-                    disabled=${p.id === playerId}
-                    class=${`guess-btn ${myGuess === p.id ? 'is-selected' : ''}`}
-                    onClick=${() => guess(p.id)}>
-                    <${PlayerAvatar} name=${p.name} size="sm" />
-                    <span>${p.name}${p.id === playerId ? ' (나)' : ''}</span>
-                  </button>
-                `)}
-              </div>
-              ${myGuess && html`<p class="muted center type-desc-md" style="margin-top:10px;">선택 완료. 결과를 기다려요…</p>`}
-            </div>
-          `}
+          ${r.topCount === 0 && html`<div class="card empty-state">투표가 없어요</div>`}
+
+          <section>
+            <h3 class="type-title-md" style="margin:0 0 12px;">전체 결과</h3>
+            <${BarChart} players=${state.players} tally=${r.tally} topPlayerIds=${r.topPlayerIds} />
+          </section>
+
+          <p class="center muted type-desc-md">호스트가 "다음 질문"을 누르면 진행돼요</p>
         </div>
       `;
     }
@@ -970,6 +774,7 @@
             <h2 class="type-display-sm" style="margin:0;">게임 종료</h2>
             <p class="type-multi-md muted" style="margin:6px 0 0;">
               내 순위 <strong style="color:var(--fg-primary);">${myIdx + 1}</strong>위 / ${ranked.length}명
+              · <strong style="color:var(--fg-primary);">${ranked[myIdx]?.score ?? 0}👑</strong>
             </p>
           </div>
           <section>
@@ -978,7 +783,7 @@
                 <span class=${`rank-num ${i === 0 ? 'rank-num--gold' : ''}`}>${i + 1}</span>
                 <${PlayerAvatar} name=${p.name} size="md" brand=${i === 0 || p.id === playerId} />
                 <span class="rank-row__name">${p.name}${p.id === playerId ? ' (나)' : ''}</span>
-                <span class="rank-row__score">${p.score}점</span>
+                <span class="rank-row__score">${p.score}👑</span>
               </div>
             `)}
           </section>
